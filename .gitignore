@@ -1,0 +1,7 @@
+.DS_Store
+dist/
+app/.build/
+daemon/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
