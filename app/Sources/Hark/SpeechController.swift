@@ -219,10 +219,20 @@ final class SpeechController {
         }
         c.onError = { [weak self] message in
             guard let self else { return }
+            self.daemon.checkNow() // the daemon may have died mid-stream
+            // Synthesis runs ~10× faster than playback, so an error at
+            // chunk N usually arrives while the playhead is far behind.
+            // Keep playing what we already have; just stop expecting more.
+            if self.player.totalSamples > 0,
+               self.model.phase == .speaking || self.model.phase == .paused {
+                self.streamEnded = true
+                self.client?.cancelAndDetach()
+                self.client = nil
+                return
+            }
             self.stopInternals()
             self.showToast(message)
             self.onSpeakingChanged?(false)
-            self.daemon.checkNow() // the daemon may have died mid-stream
         }
 
         c.start(text: text, voice: Prefs.voiceId, baseURL: daemon.baseURL)

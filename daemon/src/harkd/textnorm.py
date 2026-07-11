@@ -22,10 +22,11 @@ _MD_LINK = re.compile(r"\[([^\]]+)\]\([^)]*\)")
 _MD_IMAGE = re.compile(r"!\[([^\]]*)\]\([^)]*\)")
 _MD_CODE_FENCE = re.compile(r"^```[^\n]*$", re.MULTILINE)
 _MD_HEADER = re.compile(r"^\s{0,3}#{1,6}\s+", re.MULTILINE)
-# Emphasis only at word edges, with delimiter chars excluded from the body:
-# `**bold**` and `_italic_` strip, while `my_variable_name` and `2*3*4`
-# survive, and unclosed markers can't trigger quadratic backtracking.
-_MD_EMPHASIS = re.compile(r"(?<![\w*_])(\*{1,3}|_{1,3})(?!\s)([^*_\n]+?)(?<!\s)\1(?![\w*_])")
+# Emphasis only at word edges, with the *delimiter* char excluded from the
+# body (so `**bold_with_snake**` still strips, `my_variable_name` and `2*3*4`
+# survive, and unclosed markers can't trigger quadratic backtracking).
+_MD_STAR_EMPHASIS = re.compile(r"(?<![\w*])(\*{1,3})(?!\s)([^*\n]+?)(?<!\s)\1(?![\w*])")
+_MD_UNDER_EMPHASIS = re.compile(r"(?<![\w_])(_{1,3})(?!\s)([^_\n]+?)(?<!\s)\1(?![\w_])")
 _MD_INLINE_CODE = re.compile(r"`([^`\n]+)`")
 
 # Bullets at line start: -, *, +, •, ◦, ▪, numbered "1." / "1)" lists.
@@ -36,6 +37,12 @@ _BULLET = re.compile(r"^\s*(?:[-*+•◦▪‣–—]|\d{1,3}[.)])\s+", re.MULTI
 _URL_TAIL = r"(?:/\S*?)?(?=[.,;:!?)\]}'\"]*(?:\s|$))"
 _URL = re.compile(
     r"https?://(?:www\.)?((?:[\w-]+\.)+[A-Za-z]{2,})(?::\d+)?" + _URL_TAIL,
+    re.IGNORECASE,
+)
+# URLs with userinfo (https://user:token@host/…) — must run BEFORE _EMAIL,
+# which would otherwise rewrite the "…@host" part into "… at host".
+_URL_CRED = re.compile(
+    r"https?://[^\s/@]+@((?:[\w-]+\.)+[A-Za-z]{2,})(?::\d+)?" + _URL_TAIL,
     re.IGNORECASE,
 )
 _BARE_WWW = re.compile(r"\bwww\.((?:[\w-]+\.)+[A-Za-z]{2,})(?::\d+)?" + _URL_TAIL, re.IGNORECASE)
@@ -76,10 +83,12 @@ def normalize(text: str) -> str:
     text = _MD_LINK.sub(r"\1", text)
     text = _MD_CODE_FENCE.sub("", text)
     text = _MD_HEADER.sub("", text)
-    text = _MD_EMPHASIS.sub(r"\2", text)
+    text = _MD_STAR_EMPHASIS.sub(r"\2", text)
+    text = _MD_UNDER_EMPHASIS.sub(r"\2", text)
     text = _MD_INLINE_CODE.sub(r"\1", text)
     text = _CITATION.sub("", text)
 
+    text = _URL_CRED.sub(r"\1", text)
     text = _EMAIL.sub(_readable_email, text)
     text = _URL.sub(r"\1", text)
     text = _BARE_WWW.sub(r"\1", text)

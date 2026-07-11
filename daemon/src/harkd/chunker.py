@@ -44,6 +44,8 @@ _TAIL_WINDOW = 24
 FIRST_CHUNK_MAX = 180   # keep the opener small for fast TTFA
 TARGET_CHUNK = 300      # merge sentences up to roughly this size
 MIN_TAIL = 40           # a sentence shorter than this merges into a neighbor
+HARD_CHUNK_MAX = 500    # no chunk may exceed this — bounds per-chunk synthesis
+                        # time so streaming clients always see steady frames
 
 SENTENCE_PAUSE_MS = 90
 PARAGRAPH_PAUSE_MS = 300
@@ -74,8 +76,9 @@ def _guards_boundary(tail: str, next_char: str) -> bool:
     if len(word) == 1 and word.isupper() and word not in ("A", "I") and not preceded_by_dot:
         return True
     # Sometimes-final abbreviations and dotted acronyms ("U.S.", "e.g.")
-    # only guard when a lowercase continuation follows.
-    if next_char.islower():
+    # only guard when a continuation follows: lowercase word, or a digit
+    # ("Jan. 15", "No. 5", "approx. 30").
+    if next_char.islower() or next_char.isdigit():
         if lower in _SOMETIMES_FINAL:
             return True
         if preceded_by_dot:
@@ -142,17 +145,38 @@ def chunk(text: str) -> list[Chunk]:
                 pause = SENTENCE_PAUSE_MS
             chunks.append(Chunk(text=m, pause_ms=pause))
 
-    # If the opener ended up huge (one giant unpunctuated line), split it hard.
-    if chunks and len(chunks[0].text) > FIRST_CHUNK_MAX:
-        big = chunks.pop(0)
-        words = big.text.split()
-        head_words: list[str] = []
-        while words and len(" ".join(head_words + [words[0]])) <= FIRST_CHUNK_MAX:
-            head_words.append(words.pop(0))
-        if head_words and words:
-            chunks.insert(0, Chunk(" ".join(words), big.pause_ms))
-            chunks.insert(0, Chunk(" ".join(head_words), SENTENCE_PAUSE_MS))
-        else:
-            chunks.insert(0, big)
+    # Unpunctuated text (logs, minified prose) produces oversized "sentences".
+    # Hard-split every chunk on word boundaries: the opener to FIRST_CHUNK_MAX
+    # for fast first audio, everything to HARD_CHUNK_MAX so a single chunk's
+    # synthesis time stays bounded and the stream never goes silent for long.
+    bounded: list[Chunk] = []
+    for c_idx, c in enumerate(chunks):
+        limit = FIRST_CHUNK_MAX if c_idx == 0 else HARD_CHUNK_MAX
+        bounded.extend(_hard_split(c, limit, HARD_CHUNK_MAX))
+    return bounded
 
-    return chunks
+
+def _hard_split(c: Chunk, first_limit: int, rest_limit: int) -> list[Chunk]:
+    """Split one chunk into word-boundary pieces of bounded length."""
+    if len(c.text) <= first_limit:
+        return [c]
+    pieces: list[str] = []
+    current: list[str] = []
+    current_len = 0
+    limit = first_limit
+    for word in c.text.split():
+        added = len(word) + (1 if current else 0)
+        if current and current_len + added > limit:
+            pieces.append(" ".join(current))
+            current = [word]
+            current_len = len(word)
+            limit = rest_limit
+        else:
+            current.append(word)
+            current_len += added
+    if current:
+        pieces.append(" ".join(current))
+    return [
+        Chunk(text=p, pause_ms=c.pause_ms if i == len(pieces) - 1 else SENTENCE_PAUSE_MS)
+        for i, p in enumerate(pieces)
+    ]

@@ -46,7 +46,10 @@ enum SelectionGrabber {
     private static func grabViaAX() -> String? {
         let system = AXUIElementCreateSystemWide()
         // Don't let a hung frontmost app block us for the ~6 s default.
+        // NB: a timeout on the system-wide element is process-GLOBAL, so
+        // restore the default (0) before returning.
         AXUIElementSetMessagingTimeout(system, 0.5)
+        defer { AXUIElementSetMessagingTimeout(system, 0) }
         var focusedRef: CFTypeRef?
         guard AXUIElementCopyAttributeValue(
             system, kAXFocusedUIElementAttribute as CFString, &focusedRef) == .success,
@@ -82,15 +85,12 @@ enum SelectionGrabber {
                 restore(pb, items: savedItems)
                 completion(text?.isEmpty == false ? text : nil)
             } else {
-                // Timed out: the pasteboard is untouched, so there is
-                // nothing to restore. But the target app may still service
-                // the ⌘C late — if it does, put the user's clipboard back.
-                let countAtTimeout = pb.changeCount
-                DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(700)) {
-                    if pb.changeCount != countAtTimeout {
-                        restore(pb, items: savedItems)
-                    }
-                }
+                // Timed out: the pasteboard is untouched — nothing to
+                // restore. If the target app services the ⌘C late, the
+                // selection lands on the clipboard; we accept that rare
+                // outcome rather than run a deferred "restore watchdog",
+                // which cannot tell a late copy from the user's own next
+                // copy and would destroy fresh clipboard content.
                 completion(nil)
             }
         }
@@ -152,11 +152,21 @@ enum SelectionGrabber {
         }
     }
 
+    /// Flavors worth materializing for restore. Reading data(forType:)
+    /// synchronously resolves lazily-promised flavors via the source app —
+    /// exotic promise types (Excel ranges, Photoshop layers) can hang for
+    /// seconds, so we bound the snapshot to common types and accept losing
+    /// app-private flavors in the rare clipboard-fallback path.
+    private static let snapshotTypes: [NSPasteboard.PasteboardType] = [
+        .string, .rtf, .rtfd, .html, .URL, .fileURL, .png, .tiff, .pdf, .tabularText,
+    ]
+
     /// Ordered snapshot: pasteboard flavor order is fidelity order.
     private static func snapshot(_ pb: NSPasteboard) -> [[(NSPasteboard.PasteboardType, Data)]] {
         (pb.pasteboardItems ?? []).map { item in
             item.types.compactMap { type in
-                item.data(forType: type).map { (type, $0) }
+                guard snapshotTypes.contains(type) else { return nil }
+                return item.data(forType: type).map { (type, $0) }
             }
         }
     }

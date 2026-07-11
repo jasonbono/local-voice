@@ -39,7 +39,10 @@ final class SpeechClient: NSObject, URLSessionDataDelegate {
         delegateQueue.maxConcurrentOperationCount = 1
         delegateQueue.name = "ai.lucor.hark.speech-client"
         let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = 30
+        // Idle (inter-byte) timeout. The daemon bounds chunks to ~500 chars,
+        // so healthy gaps between frames are a few seconds — 60 s of silence
+        // means the engine is truly wedged.
+        config.timeoutIntervalForRequest = 60
         config.timeoutIntervalForResource = 3600
         session = URLSession(configuration: config, delegate: self, delegateQueue: delegateQueue)
     }
