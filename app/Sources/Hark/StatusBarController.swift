@@ -77,9 +77,9 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         // Speed
         let speedItem = NSMenuItem(title: "Speed", action: nil, keyEquivalent: "")
         let speedMenu = NSMenu()
-        for rate: Float in [0.8, 1.0, 1.2, 1.5, 1.75, 2.0, 2.5, 3.0] {
-            let label = rate == floor(rate) ? String(format: "%.0f×", rate) : String(format: "%.2g×", rate)
-            let item = NSMenuItem(title: label, action: #selector(pickSpeed(_:)), keyEquivalent: "")
+        for rate in PlaybackSpeed.steps {
+            let item = NSMenuItem(
+                title: PlaybackSpeed.label(rate), action: #selector(pickSpeed(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = NSNumber(value: rate)
             item.state = abs(rate - Prefs.playbackRate) < 0.01 ? .on : .off

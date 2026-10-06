@@ -31,6 +31,28 @@ struct HotkeyChoice: Equatable {
     static let all: [HotkeyChoice] = [.optionEscape, .ctrlOptionSpace, .cmdShiftY, .rightOptionCommand]
 }
 
+/// Playback speeds offered in the menu and stepped through by the HUD's
+/// −/+ buttons. Fine steps around 1× where small changes are audible,
+/// coarser above. Edit this list to change the choices everywhere.
+enum PlaybackSpeed {
+    static let steps: [Float] = [0.5, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.5, 1.75, 2.0, 2.5, 3.0]
+
+    /// "1×", "1.1×", "1.75×" — no rounding, no trailing zeros.
+    static func label(_ rate: Float) -> String {
+        String(format: "%g×", rate)
+    }
+
+    /// The next step above (delta > 0) or below (delta < 0) `rate`, clamped
+    /// to the ends of the list. Works for rates between steps too.
+    static func step(from rate: Float, by delta: Int) -> Float {
+        if delta > 0 {
+            return steps.first { $0 > rate + 0.01 } ?? steps.last!
+        } else {
+            return steps.last { $0 < rate - 0.01 } ?? steps.first!
+        }
+    }
+}
+
 /// UserDefaults-backed settings.
 enum Prefs {
     private static let d = UserDefaults.standard

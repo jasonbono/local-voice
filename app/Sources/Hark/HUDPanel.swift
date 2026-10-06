@@ -7,7 +7,8 @@ final class HUDPanelController {
     var onStop: (() -> Void)?
     var onPrevious: (() -> Void)?
     var onNext: (() -> Void)?
-    var onCycleRate: (() -> Void)?
+    var onStepRate: ((Int) -> Void)?
+    var onResetRate: (() -> Void)?
 
     private let panel: NSPanel
     private let model: SpeechModel
@@ -37,7 +38,8 @@ final class HUDPanelController {
             stop: { [weak self] in self?.onStop?() },
             previous: { [weak self] in self?.onPrevious?() },
             next: { [weak self] in self?.onNext?() },
-            cycleRate: { [weak self] in self?.onCycleRate?() }))
+            stepRate: { [weak self] delta in self?.onStepRate?(delta) },
+            resetRate: { [weak self] in self?.onResetRate?() }))
         host.frame = panel.contentRect(forFrameRect: panel.frame)
         panel.contentView = host
     }
@@ -88,7 +90,8 @@ struct HUDView: View {
     let stop: () -> Void
     let previous: () -> Void
     let next: () -> Void
-    let cycleRate: () -> Void
+    let stepRate: (Int) -> Void
+    let resetRate: () -> Void
 
     var body: some View {
         Group {
@@ -135,16 +138,7 @@ struct HUDView: View {
                     .textCase(.uppercase)
                     .kerning(0.6)
                 Spacer()
-                Button(action: cycleRate) {
-                    Text(rateLabel)
-                        .font(.system(size: 11, weight: .bold, design: .rounded))
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(.white.opacity(0.08), in: Capsule())
-                }
-                .buttonStyle(.plain)
-                .help("Playback speed")
+                rateControl
                 Button(action: stop) {
                     Image(systemName: "xmark")
                         .font(.system(size: 10, weight: .bold))
@@ -217,9 +211,38 @@ struct HUDView: View {
         )
     }
 
-    private var rateLabel: String {
-        model.rate == floor(model.rate)
-            ? String(format: "%.0f×", model.rate)
-            : String(format: "%.2g×", model.rate)
+    /// − 1.1× +  — step through PlaybackSpeed.steps; click the number for 1×.
+    private var rateControl: some View {
+        HStack(spacing: 0) {
+            rateStepButton("minus", delta: -1, help: "Slower",
+                           enabled: model.rate > PlaybackSpeed.steps.first! + 0.01)
+            Button(action: resetRate) {
+                Text(PlaybackSpeed.label(model.rate))
+                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .frame(minWidth: 34)
+            }
+            .buttonStyle(.plain)
+            .help("Playback speed — click for 1×")
+            rateStepButton("plus", delta: +1, help: "Faster",
+                           enabled: model.rate < PlaybackSpeed.steps.last! - 0.01)
+        }
+        .padding(.vertical, 3)
+        .background(.white.opacity(0.08), in: Capsule())
+    }
+
+    private func rateStepButton(_ symbol: String, delta: Int, help: String, enabled: Bool) -> some View {
+        Button { stepRate(delta) } label: {
+            Image(systemName: symbol)
+                .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 7)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.35)
+        .help(help)
     }
 }

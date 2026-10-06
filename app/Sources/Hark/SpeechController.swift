@@ -159,11 +159,9 @@ final class SpeechController {
         model.rate = rate
     }
 
-    func cycleRate() {
-        let steps: [Float] = [1.0, 1.2, 1.5, 1.75, 2.0, 2.5, 3.0, 0.8]
-        let current = model.rate
-        let next = steps.first { $0 > current + 0.01 } ?? steps.last!
-        setRate(current >= 3.0 ? 0.8 : (current < 0.99 ? 1.0 : next))
+    /// One step faster (+1) or slower (−1) through `PlaybackSpeed.steps`.
+    func stepRate(by delta: Int) {
+        setRate(PlaybackSpeed.step(from: model.rate, by: delta))
     }
 
     func previousSentence() { jump(by: -1) }
@@ -243,7 +241,8 @@ final class SpeechController {
         hud.onStop = { [weak self] in self?.stop() }
         hud.onPrevious = { [weak self] in self?.previousSentence() }
         hud.onNext = { [weak self] in self?.nextSentence() }
-        hud.onCycleRate = { [weak self] in self?.cycleRate() }
+        hud.onStepRate = { [weak self] delta in self?.stepRate(by: delta) }
+        hud.onResetRate = { [weak self] in self?.setRate(1.0) }
     }
 
     // MARK: - Progress
