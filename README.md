@@ -54,6 +54,13 @@ First launch walks you through the two one-time steps:
 2. **Accessibility access** — required to read your selection. System Settings
    → Privacy & Security → Accessibility → enable Hark.
 
+**Rebuilding often?** By default the app is ad-hoc signed, which changes on
+every build and makes macOS revoke the Accessibility grant. Create a stable
+signing identity once — Keychain Access → Certificate Assistant → Create a
+Certificate…, name **Hark Local Signing**, Identity Type *Self Signed Root*,
+Certificate Type *Code Signing* — and `make install` will sign with it
+(override the name with `HARK_SIGN_IDENTITY`).
+
 Then select any text, press **⌥⎋** (Option-Escape), and listen. Press it again
 to stop. The hotkey, voice, and speed are configurable from the menubar icon.
 

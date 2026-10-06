@@ -23,7 +23,17 @@ if [ ! -f "$DIST/AppIcon.icns" ]; then
 fi
 cp "$DIST/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 
-echo "▸ codesign (ad-hoc)"
-codesign --force --deep --sign - "$APP"
+# Ad-hoc signatures change on every build, and macOS ties the Accessibility
+# grant to the signature — so each rebuild silently revokes it. Signing with a
+# stable identity (even self-signed) keeps the grant across rebuilds.
+IDENTITY="${HARK_SIGN_IDENTITY:-Hark Local Signing}"
+if security find-certificate -c "$IDENTITY" >/dev/null 2>&1; then
+  echo "▸ codesign ($IDENTITY)"
+  codesign --force --deep --sign "$IDENTITY" "$APP"
+else
+  echo "▸ codesign (ad-hoc — Accessibility must be re-granted after each rebuild;"
+  echo "  create a '$IDENTITY' code-signing certificate to avoid this, see README)"
+  codesign --force --deep --sign - "$APP"
+fi
 
 echo "✓ $APP"
