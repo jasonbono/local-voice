@@ -41,7 +41,16 @@ _LAST_WORD = re.compile(r"(?<!\w)([A-Za-z]\w*)\.$")
 # How much context the abbreviation check needs — longest abbrev + slack.
 _TAIL_WINDOW = 24
 
-FIRST_CHUNK_MAX = 180   # keep the opener small for fast TTFA
+# Time-to-first-audio is the synthesis time of the whole first chunk (Kokoro
+# is not autoregressive — nothing plays until the chunk is done), roughly
+# 150–200 ms per second of speech on an M4 in Low Power Mode. So the opener
+# is cut to a short phrase, and later chunks ramp up in size.
+OPENER_TARGET = 32      # ~2 s of speech → first audio in ~200–400 ms
+OPENER_SEAM_MAX = 48    # a sentence/clause break this far in beats a word cut
+MIN_PIECE = 12          # never split off a fragment shorter than this
+RAMP = 3                # each chunk ≤ RAMP × all text before it, so it finishes
+                        # synthesizing before the queued audio runs out (holds
+                        # while synthesis runs ≥ ~4× realtime)
 TARGET_CHUNK = 300      # merge sentences up to roughly this size
 MIN_TAIL = 40           # a sentence shorter than this merges into a neighbor
 HARD_CHUNK_MAX = 500    # no chunk may exceed this — bounds per-chunk synthesis
@@ -49,6 +58,32 @@ HARD_CHUNK_MAX = 500    # no chunk may exceed this — bounds per-chunk synthesi
 
 SENTENCE_PAUSE_MS = 90
 PARAGRAPH_PAUSE_MS = 300
+CLAUSE_PAUSE_MS = 40    # after a split at , ; : or a dash
+
+# Clause punctuation followed by whitespace — the next-best seam after a
+# sentence end. Not before a digit: "March 3rd, 2026" is one unit.
+_CLAUSE_BREAK = re.compile(r"(?:[,;:–—]|\s[–—-])\s++(?!\d)")
+
+_WORD = re.compile(r"\S+")
+
+# Words a phrase naturally starts with. Cutting just before one keeps the
+# seam at a prosodic boundary when there's no punctuation to use.
+_PHRASE_STARTERS = {
+    "and", "but", "or", "nor", "so", "yet", "because", "although", "though",
+    "while", "whereas", "when", "where", "which", "who", "whom", "whose",
+    "that", "if", "unless", "until", "since", "after", "before", "as",
+    "with", "without", "in", "on", "at", "for", "from", "to", "of", "by",
+    "into", "through", "during", "about", "across", "over", "under",
+}
+
+# ...unless the previous word binds forward to it ("for a | while" is not a
+# phrase boundary).
+_BINDS_FORWARD = {
+    "a", "an", "the", "this", "these", "those", "my", "your", "his", "her",
+    "its", "our", "their", "some", "any", "no", "every", "each",
+    "of", "to", "for", "in", "on", "at", "by", "with", "from", "as", "than",
+    "and", "or", "but", "very", "so", "too", "more", "most", "not",
+}
 
 
 @dataclass
@@ -145,38 +180,86 @@ def chunk(text: str) -> list[Chunk]:
                 pause = SENTENCE_PAUSE_MS
             chunks.append(Chunk(text=m, pause_ms=pause))
 
-    # Unpunctuated text (logs, minified prose) produces oversized "sentences".
-    # Hard-split every chunk on word boundaries: the opener to FIRST_CHUNK_MAX
-    # for fast first audio, everything to HARD_CHUNK_MAX so a single chunk's
-    # synthesis time stays bounded and the stream never goes silent for long.
+    # Bound every chunk. The opener is cut to a short phrase for fast first
+    # audio; each later chunk may be at most RAMP× the text queued before it,
+    # so synthesis stays ahead of playback; nothing exceeds HARD_CHUNK_MAX
+    # (unpunctuated logs/minified prose), so the stream never stalls long.
     bounded: list[Chunk] = []
-    for c_idx, c in enumerate(chunks):
-        limit = FIRST_CHUNK_MAX if c_idx == 0 else HARD_CHUNK_MAX
-        bounded.extend(_hard_split(c, limit, HARD_CHUNK_MAX))
+    queued = 0
+    for c in chunks:
+        rest: Chunk | None = c
+        while rest is not None:
+            if not bounded:
+                head, rest = _split(rest, OPENER_TARGET, OPENER_SEAM_MAX)
+            else:
+                limit = min(HARD_CHUNK_MAX, max(OPENER_TARGET, RAMP * queued))
+                head, rest = _split(rest, limit, limit)
+            bounded.append(head)
+            queued += len(head.text)
     return bounded
 
 
-def _hard_split(c: Chunk, first_limit: int, rest_limit: int) -> list[Chunk]:
-    """Split one chunk into word-boundary pieces of bounded length."""
-    if len(c.text) <= first_limit:
-        return [c]
-    pieces: list[str] = []
-    current: list[str] = []
-    current_len = 0
-    limit = first_limit
-    for word in c.text.split():
-        added = len(word) + (1 if current else 0)
-        if current and current_len + added > limit:
-            pieces.append(" ".join(current))
-            current = [word]
-            current_len = len(word)
-            limit = rest_limit
-        else:
-            current.append(word)
-            current_len += added
-    if current:
-        pieces.append(" ".join(current))
-    return [
-        Chunk(text=p, pause_ms=c.pause_ms if i == len(pieces) - 1 else SENTENCE_PAUSE_MS)
-        for i, p in enumerate(pieces)
+def _split(c: Chunk, limit: int, seam_limit: int) -> tuple[Chunk, Chunk | None]:
+    """Cut a head of at most ~limit chars off `c` at the most natural seam.
+
+    Seams, best first: sentence end, clause punctuation (both may reach out
+    to `seam_limit`), just before a phrase-starting word, any space, and as a
+    last resort a raw cut. Within a tier the latest seam wins, but none may
+    leave a head shorter than MIN_PIECE (or a third of the limit).
+    """
+    text = c.text
+    if len(text) <= seam_limit:
+        return c, None
+    floor = max(MIN_PIECE, limit // 3)
+
+    def best(positions: list[int], ceiling: int) -> int | None:
+        ok = [p for p in positions if floor <= p <= ceiling]
+        return max(ok) if ok else None
+
+    def cut(at: int, pause_ms: int) -> tuple[Chunk, Chunk | None]:
+        head, tail = text[:at].strip(), text[at:].strip()
+        if not tail:
+            return c, None
+        return Chunk(head, pause_ms), Chunk(tail, c.pause_ms)
+
+    # Every search below looks only at a bounded window, so splitting a huge
+    # unpunctuated chunk into many pieces stays linear overall.
+    window = text[: seam_limit + _TAIL_WINDOW]
+
+    # 1. Sentence ends (merged chunks hold several sentences). The window's
+    # last "sentence" may be cut off mid-way, so it never counts as an end.
+    ends, pos = [], 0
+    for s in split_sentences(window)[:-1]:
+        pos = window.index(s, pos) + len(s)
+        ends.append(pos)
+    if (at := best(ends, seam_limit)) is not None:
+        return cut(at, SENTENCE_PAUSE_MS)
+
+    # 2. Clause punctuation — cut after the mark (and any dash).
+    clauses = [m.end() for m in _CLAUSE_BREAK.finditer(window)]
+    if (at := best(clauses, seam_limit + 2)) is not None:
+        return cut(at, CLAUSE_PAUSE_MS)
+
+    # 3./4. Word boundaries, preferring just before a phrase starter.
+    spaces = [m.start() for m in re.finditer(r"\s", window[: limit + 1])]
+    starters = [
+        p for p in spaces
+        if _next_word(window, p + 1).lower().strip("\"'(") in _PHRASE_STARTERS
+        and _prev_word(window, p).lower().strip("\"')") not in _BINDS_FORWARD
     ]
+    for candidates in (starters, spaces):
+        if (at := best(candidates, limit)) is not None:
+            return cut(at, 0)
+
+    # 5. No usable space (a giant token): raw cut.
+    return cut(limit, 0)
+
+
+def _prev_word(text: str, end: int) -> str:
+    words = text[max(0, end - _TAIL_WINDOW):end].split()
+    return words[-1] if words else ""
+
+
+def _next_word(text: str, start: int) -> str:
+    m = _WORD.search(text, start, start + _TAIL_WINDOW)
+    return m.group(0) if m else ""

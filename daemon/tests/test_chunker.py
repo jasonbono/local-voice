@@ -1,4 +1,21 @@
-from harkd.chunker import PARAGRAPH_PAUSE_MS, SENTENCE_PAUSE_MS, chunk, split_sentences
+from harkd.chunker import (
+    CLAUSE_PAUSE_MS,
+    HARD_CHUNK_MAX,
+    OPENER_SEAM_MAX,
+    OPENER_TARGET,
+    PARAGRAPH_PAUSE_MS,
+    RAMP,
+    SENTENCE_PAUSE_MS,
+    chunk,
+    split_sentences,
+)
+
+LONG_OPENER = (
+    "Despite the unusually heavy rain that had fallen across the valley throughout "
+    "the entire week, the farmers gathered at dawn to begin harvesting what remained "
+    "of the fragile crop. The work was slow. By noon, the sky had cleared and the mood "
+    "lifted considerably, though nobody dared to say aloud that the worst might be over."
+)
 
 
 def test_basic_sentences():
@@ -66,3 +83,56 @@ def test_soft_linebreaks_joined():
 def test_empty():
     assert chunk("") == []
     assert chunk("   \n\n  ") == []
+
+
+def test_long_first_sentence_opener_is_short():
+    chunks = chunk(LONG_OPENER)
+    assert len(chunks[0].text) <= OPENER_SEAM_MAX
+    assert chunks[0].text == "Despite the unusually heavy rain"
+
+
+def test_opener_prefers_clause_break():
+    chunks = chunk("After the long winter ended, the farmers returned to the fields and began "
+                   "the slow work of planting.")
+    assert chunks[0].text == "After the long winter ended,"
+    assert chunks[0].pause_ms == CLAUSE_PAUSE_MS
+
+
+def test_no_clause_seam_inside_a_date():
+    chunks = chunk("Dr. Okonkwo arrived in Reykjavik on March 3rd, 2026, carrying a worn copy "
+                   "of Wittgenstein's Tractatus.")
+    assert not chunks[0].text.endswith("3rd,")
+    assert chunks[0].text == "Dr. Okonkwo arrived in Reykjavik"
+
+
+def test_short_first_sentence_not_split():
+    assert chunk("A brief hello to everyone here. More text follows.")[0].text == (
+        "A brief hello to everyone here.")
+
+
+def test_no_seam_after_forward_binding_word():
+    chunks = chunk("Short opener. This much longer sentence keeps going for a while and then "
+                   "some more until it is long enough to need a split somewhere sensible.")
+    for c in chunks:
+        assert c.text.split()[-1].lower() not in {"a", "the", "for"}
+
+
+def test_ramp_keeps_synthesis_ahead_of_playback():
+    for text in [LONG_OPENER, "Short opener. " + LONG_OPENER * 3, ("word " * 3000).strip()]:
+        queued = 0
+        for i, c in enumerate(chunk(text)):
+            assert len(c.text) <= HARD_CHUNK_MAX
+            if i > 0:
+                assert len(c.text) <= max(OPENER_TARGET, RAMP * queued)
+            queued += len(c.text)
+
+
+def test_splitting_preserves_every_word_in_order():
+    for text in [LONG_OPENER, ("lorem ipsum, dolor sit amet and so on " * 300).strip()]:
+        assert " ".join(c.text for c in chunk(text)).split() == text.split()
+
+
+def test_giant_token_is_cut():
+    chunks = chunk("x" * 5000)
+    assert "".join(c.text for c in chunks) == "x" * 5000
+    assert all(len(c.text) <= HARD_CHUNK_MAX for c in chunks)

@@ -16,6 +16,16 @@ SAMPLE_RATE = 24_000
 FADE_IN_MS = 5
 FADE_OUT_MS = 15
 
+# MLX keeps freed GPU buffers in a reuse cache that by default may grow to
+# ~95% of RAM. Every new sentence length allocates differently sized buffers,
+# so an uncapped cache balloons (17 GB seen on a 24 GB Mac), pushing the whole
+# system into swap and paging this idle process out between utterances.
+# Capping it costs no measurable synthesis speed.
+CACHE_LIMIT_BYTES = 256 << 20
+# Keep the weights (~330 MB) wired so the first utterance after a long idle
+# doesn't have to page them back in.
+WIRED_LIMIT_BYTES = 512 << 20
+
 # Curated voices. Kokoro voice ids encode language + gender in the prefix:
 # a=American, b=British; f=female, m=male. lang_code for the G2P pipeline
 # is the first letter of the voice id.
@@ -50,7 +60,14 @@ class Engine:
         self._pipelines: dict[str, object] = {}
 
         t0 = time.time()
+        import mlx.core as mx
         from mlx_audio.tts.utils import load_model  # deferred: slow import
+
+        mx.set_cache_limit(CACHE_LIMIT_BYTES)
+        try:
+            mx.set_wired_limit(WIRED_LIMIT_BYTES)
+        except Exception as exc:  # older macOS / over the system max
+            log.warning("could not wire model memory: %s", exc)
 
         self.model = load_model(repo)
         log.info("model %s loaded in %.1fs", repo, time.time() - t0)
