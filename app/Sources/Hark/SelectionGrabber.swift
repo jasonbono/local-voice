@@ -31,12 +31,19 @@ enum SelectionGrabber {
             return
         }
         if let text = grabViaAX(), !text.isEmpty {
+            NSLog("Hark: grab via AX ok (%d chars)", text.count)
             completion(text)
             return
         }
+        NSLog("Hark: AX grab empty — trying clipboard fallback")
         isGrabbing = true
         grabViaClipboard { text in
             isGrabbing = false
+            if let text {
+                NSLog("Hark: grab via clipboard ok (%d chars)", text.count)
+            } else {
+                NSLog("Hark: clipboard fallback empty — nothing to speak")
+            }
             completion(text)
         }
     }
@@ -115,7 +122,27 @@ enum SelectionGrabber {
     }
 
     private static func postCmdC() {
-        guard let source = CGEventSource(stateID: .combinedSessionState) else { return }
+        guard let source = CGEventSource(stateID: .combinedSessionState) else {
+            NSLog("Hark: no CGEventSource — clipboard fallback unavailable")
+            return
+        }
+        // The hotkey (e.g. ⌥⎋) is almost always still physically held when
+        // this fires, so the hardware modifier state includes Option/Control.
+        // A synthetic ⌘C would combine with it into ⌥⌘C etc. — NOT Copy —
+        // and the clipboard would never update. Release the held modifier
+        // keys first so the OS sees a clean ⌘C.
+        let modifiers: [CGKeyCode] = [
+            CGKeyCode(kVK_Option), CGKeyCode(kVK_RightOption),
+            CGKeyCode(kVK_Control), CGKeyCode(kVK_RightControl),
+            CGKeyCode(kVK_Shift), CGKeyCode(kVK_RightShift),
+            CGKeyCode(kVK_Command), CGKeyCode(kVK_RightCommand),
+        ]
+        for key in modifiers {
+            let up = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: false)
+            up?.flags = []
+            up?.post(tap: .cghidEventTap)
+        }
+
         let cKey = keyCode(for: "c") ?? CGKeyCode(kVK_ANSI_C)
         let down = CGEvent(keyboardEventSource: source, virtualKey: cKey, keyDown: true)
         let up = CGEvent(keyboardEventSource: source, virtualKey: cKey, keyDown: false)
