@@ -1,3 +1,8 @@
+import random
+
+import pytest
+
+from harkd import chunker
 from harkd.chunker import (
     CLAUSE_PAUSE_MS,
     HARD_CHUNK_MAX,
@@ -9,6 +14,7 @@ from harkd.chunker import (
     chunk,
     split_sentences,
 )
+from harkd.textnorm import normalize
 
 LONG_OPENER = (
     "Despite the unusually heavy rain that had fallen across the valley throughout "
@@ -136,3 +142,62 @@ def test_giant_token_is_cut():
     chunks = chunk("x" * 5000)
     assert "".join(c.text for c in chunks) == "x" * 5000
     assert all(len(c.text) <= HARD_CHUNK_MAX for c in chunks)
+
+
+# ---------------------------------------------------------------- the normalize() contract
+def test_line_break_is_a_boundary_without_abbreviation_guard():
+    assert chunk("Meet with Dr.\ncall the bank")[0].text == "Meet with Dr."
+    assert chunk(normalize("- Meet with Dr.\n- call the bank"))[0].text == "Meet with Dr."
+    assert split_sentences("Meet Dr. Smith today.") == ["Meet Dr. Smith today."]
+
+
+def test_unterminated_line_is_a_soft_wrap_for_raw_callers():
+    assert [c.text for c in chunk("one\ntwo\nthree.\nFour.")] == ["one two three.", "Four."]
+
+
+@pytest.mark.parametrize("sep", ["\r\n", "\r", "\x85", "\u2028", "\x0b"])
+def test_raw_separators_are_line_breaks(sep):
+    assert [c.text for c in chunk(f"First line.{sep}Second line.")] == ["First line.", "Second line."]
+
+
+@pytest.mark.parametrize("sep", ["\u2029", "\x0c", "\r\n\r\n"])
+def test_raw_paragraph_separators(sep):
+    cs = chunk(f"First paragraph.{sep}Second paragraph.")
+    assert [c.text for c in cs] == ["First paragraph.", "Second paragraph."] and cs[0].pause_ms == PARAGRAPH_PAUSE_MS
+
+
+def test_seam_precheck_never_skips_a_split():
+    rng = random.Random(3)
+    alphabet = ["a", "b", " ", ".", "!", "?", '"', "'", ")", "]", "\u201d", "\u2019", "Dr", "U.S", "3.14"]
+    for _ in range(20000):
+        u = "".join(rng.choice(alphabet) for _ in range(rng.randint(1, 12))).strip()
+        if u and not chunker._SEAM.search(u):
+            assert split_sentences(u) == [u], u
+
+
+def test_closing_paren_quote_seam_still_splits():
+    assert split_sentences('He said (quote "go.") Then left.') == ['He said (quote "go.")', "Then left."]
+
+
+# ---------------------------------------------------------------- the user's Apple Notes example
+NOTES_CHUNKS = [
+    ("RCT design.", SENTENCE_PAUSE_MS),
+    ("To cut down on latency,", CLAUSE_PAUSE_MS),
+    ("we will secure advance approval to publish the interim results within two weeks of each analysis.",
+     SENTENCE_PAUSE_MS),
+    ("day 1: RR \u00d7/\u00f7 9 (95% CL). day 30: RR \u00d7/\u00f7 3 (95% CL)", 0),
+]
+
+
+@pytest.mark.parametrize("raw", [
+    # Apple Notes' storage string (AX selection) for a heading, a paragraph and two label lines
+    "RCT design\nTo cut down on latency, we will secure advance approval to publish the interim results within "
+    "two weeks of each analysis\nday 1: RR \u00d7/\u00f7 9 (95% CL)\nday 30: RR \u00d7/\u00f7 3 (95% CL)\n",
+    "RCT design\nTo cut down on latency,  we will secure advance approval to publish the interim results within "
+    "two weeks of each analysis\nday 1: RR \u00d7/\u00f7 9 (95% CL)\nday 30: RR \u00d7/\u00f7 3 (95% CL)",
+])
+@pytest.mark.parametrize("source", [None, "com.apple.Notes"])
+def test_apple_notes_rct_example_exact_chunks(raw, source):
+    # Before: "RCT design To cut down on latency," ... "each analysis day 1:" | "RR ..." (heading
+    # and label lines glued into the prose).
+    assert [(c.text, c.pause_ms) for c in chunk(normalize(raw, source))] == NOTES_CHUNKS

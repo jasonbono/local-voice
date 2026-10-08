@@ -5,8 +5,14 @@ Goals, in priority order:
 2. Chunks big enough that prosody doesn't get choppy (merge short sentences).
 3. Paragraph boundaries preserved → longer pause between paragraphs.
 
-split_sentences() is O(n): boundary checks look at a bounded tail, and
-sentence strings are sliced only when a split actually happens.
+Input is normally normalize() output (the contract is in punct.py): every
+single "\n" ends a unit and is a sentence boundary, with no abbreviation
+guard across it. Raw text still works: separators are canonicalized here,
+and a "\n" after an unterminated line is a soft wrap.
+
+Everything is O(n): split_sentences() checks a bounded tail per boundary,
+_BOUNDARY matches each punctuation run once, and sentence strings are
+sliced only when a split actually happens.
 """
 
 from __future__ import annotations
@@ -14,26 +20,15 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-# Abbreviations that are (almost) never sentence-final — titles and
-# forward references. The period after these never ends a sentence,
-# even when a capitalized word follows ("Dr. Smith").
-_NEVER_FINAL = {
-    "mr", "mrs", "ms", "dr", "prof", "rev", "hon", "mt",
-    "gen", "col", "sgt", "capt", "lt", "cmdr", "adm",
-    "vs", "fig", "vol", "ch", "sec", "pp",
-}
-
-# Abbreviations that CAN end a sentence — only guard them when the next
-# word starts lowercase (a continuation, not a new sentence).
-_SOMETIMES_FINAL = {
-    "sr", "jr", "st", "no", "nos", "etc", "al", "dept", "univ", "inc",
-    "ltd", "co", "corp", "est", "approx", "ft",
-    "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept",
-    "oct", "nov", "dec", "mon", "tue", "wed", "thu", "fri", "sat", "sun",
-}
+from . import punct
 
 # A sentence ends with . ! ? optionally followed by closing quotes/brackets.
-_BOUNDARY = re.compile(r"([.!?]+[\"')\]]*)\s+")
+# The lookbehind pins each match to the START of a punctuation run and the
+# quantifiers are possessive, so "....", "!?!?" or ".)" runs are scanned
+# once instead of once per start position (quadratic: 8-10 s at 20k chars).
+_BOUNDARY = re.compile(r"(?<![.!?])([.!?]++[\"')\]”’]*+)\s+")
+# Cheap pre-check: a unit can only be split where _BOUNDARY could match.
+_SEAM = re.compile(r"[.!?][\"')\]”’]*+\s")
 
 # The word right before a period. (?<!\w) keeps "1st." from matching "st".
 _LAST_WORD = re.compile(r"(?<!\w)([A-Za-z]\w*)\.$")
@@ -104,7 +99,7 @@ def _guards_boundary(tail: str, next_char: str) -> bool:
     preceded_by_dot = idx > 0 and tail[idx - 1] == "."
 
     # Titles & forward references never end a sentence: "Dr. Smith".
-    if lower in _NEVER_FINAL:
+    if lower in punct.NEVER_FINAL:
         return True
     # Single initials: "J. R. R. Tolkien" — but not the words "A"/"I",
     # and not the last letter of a dotted acronym ("U.S." ends sentences).
@@ -114,7 +109,7 @@ def _guards_boundary(tail: str, next_char: str) -> bool:
     # only guard when a continuation follows: lowercase word, or a digit
     # ("Jan. 15", "No. 5", "approx. 30").
     if next_char.islower() or next_char.isdigit():
-        if lower in _SOMETIMES_FINAL:
+        if lower in punct.SOMETIMES_FINAL:
             return True
         if preceded_by_dot:
             return True
@@ -141,15 +136,51 @@ def split_sentences(paragraph: str) -> list[str]:
     return sentences
 
 
+def _paragraph_units(text: str) -> list[list[str]]:
+    """Paragraphs as lists of units. A unit is one line of normalize()
+    output; a "\n" after an UNterminated line is a soft wrap (raw callers,
+    PDF copies) and joins with a space. O(n)."""
+    text = punct.strip_controls(punct.canon_separators(text))
+    paragraphs: list[list[str]] = []
+    units: list[str] = []
+    pending: list[str] = []
+    for raw in text.split("\n"):
+        line = " ".join(raw.split())          # every Unicode space run -> " "
+        if not line:
+            if pending:
+                units.append(" ".join(pending))
+                pending = []
+            if units:
+                paragraphs.append(units)
+                units = []
+            continue
+        pending.append(line)
+        if punct.ends_hard(line):
+            units.append(" ".join(pending))
+            pending = []
+    if pending:
+        units.append(" ".join(pending))
+    if units:
+        paragraphs.append(units)
+    return paragraphs
+
+
 def chunk(text: str) -> list[Chunk]:
     """Turn normalized text into an ordered list of speakable chunks."""
-    paragraphs = [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
+    paragraphs = _paragraph_units(text)
     chunks: list[Chunk] = []
 
-    for p_idx, para in enumerate(paragraphs):
-        # Soft line breaks inside a paragraph (PDF copies) become spaces.
-        para = re.sub(r"\s*\n\s*", " ", para)
-        sentences = split_sentences(para)
+    for p_idx, units in enumerate(paragraphs):
+        # A line break is a sentence boundary on its own: no abbreviation
+        # guard across it ("Meet with Dr.\ncall the bank" is two items).
+        sentences: list[str] = []
+        for u in units:
+            # most units (one line each) hold a single sentence: skip the
+            # regex when no ". " / "! " / "? " can split it
+            if _SEAM.search(u):
+                sentences.extend(split_sentences(u))
+            else:
+                sentences.append(u)
         if not sentences:
             continue
 

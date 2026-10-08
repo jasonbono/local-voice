@@ -1,0 +1,2867 @@
+[
+ {
+  "id": "chrome_chat_dom",
+  "source": "Chrome/Electron chat DOM (Slack-like markup, generic serializer)",
+  "app_bundle_id": "com.tinyspeck.slackmacgap",
+  "grab_path": "clipboard",
+  "provenance": "VERIFIED-GENERATED: Chrome 152 (Blink) selection.toString() of the section (Claude Browser pane, page served from 127.0.0.1). Chrome exposes no usable AXSelectedText to Hark (SelectionGrabber falls back to Cmd-C); Blink's clipboard text/plain uses the same TextIterator (BELIEVED). Markup is a simplified Slack-like structure; Slack's own copy handler (data-stringify-* attributes) may serialize differently.",
+  "tier": "stretch",
+  "raw": "Dana Lee10:42 AM\nDeploy is done\nRolled back the cache change though\nSam Park10:44 AM\nthanks! will check the dashboards",
+  "expected_units": [
+   {
+    "text": "Dana Lee10:42 AM",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Deploy is done",
+    "kind": "sentence_run",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Rolled back the cache change though",
+    "kind": "sentence_run",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Sam Park10:44 AM",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "thanks! will check the dashboards",
+    "kind": "sentence_run",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Shift-Enter lines inside one message are separate utterances with no punctuation; sender+time glue with no separator."
+ },
+ {
+  "id": "chrome_gmail_compose",
+  "source": "Gmail compose / contenteditable divs",
+  "app_bundle_id": "com.google.Chrome",
+  "grab_path": "clipboard",
+  "provenance": "VERIFIED-GENERATED: Chrome 152 (Blink) selection.toString() of the section (Claude Browser pane, page served from 127.0.0.1). Chrome exposes no usable AXSelectedText to Hark (SelectionGrabber falls back to Cmd-C); Blink's clipboard text/plain uses the same TextIterator (BELIEVED).",
+  "tier": "core",
+  "raw": "Hi Sam,\n\nQuick update on the launch:\n- copy is final\n- screenshots still pending\n\nThanks,\nEthan",
+  "expected_units": [
+   {
+    "text": "Hi Sam,",
+    "kind": "other",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Quick update on the launch:",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "copy is final",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "screenshots still pending",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Thanks,",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Ethan",
+    "kind": "other",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "User-typed '- ' bullets survive as text. Sign-off lines are separate."
+ },
+ {
+  "id": "chrome_gmail_plaintext_email",
+  "source": "Gmail in Chrome: received plain-text email (hard-wrapped, quoted)",
+  "app_bundle_id": "com.google.Chrome",
+  "grab_path": "clipboard",
+  "provenance": "VERIFIED-GENERATED: Chrome 152 (Blink) selection.toString() of the section (Claude Browser pane, page served from 127.0.0.1). Chrome exposes no usable AXSelectedText to Hark (SelectionGrabber falls back to Cmd-C); Blink's clipboard text/plain uses the same TextIterator (BELIEVED). DOM models Gmail's rendering of a text/plain message (<br> per source line).",
+  "tier": "core",
+  "raw": "Hi team,\n\nI looked at the draft and I think the intro is too long. We\nshould cut the second paragraph and move the budget table to\nthe appendix.\n\nOn Tue, Oct 6, 2026 at 9:14 AM Dana Lee <dana@example.com> wrote:\n> Can you review the draft by Friday? I want to send it to\n> the board next week.",
+  "expected_units": [
+   {
+    "text": "Hi team,",
+    "kind": "other",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "I looked at the draft and I think the intro is too long. We should cut the second paragraph and move the budget table to the appendix.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "On Tue, Oct 6, 2026 at 9:14 AM Dana Lee <dana@example.com> wrote:",
+    "kind": "other",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Can you review the draft by Friday? I want to send it to the board next week.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Sender's 60-col hard wraps survive as \\n inside a browser selection - the one browser case where single \\n IS a soft wrap. '> ' quote prefixes must be stripped and the quoted lines joined."
+ },
+ {
+  "id": "chrome_headings_paras",
+  "source": "Chrome: h1/p/h2/p/h3/p",
+  "app_bundle_id": "com.google.Chrome",
+  "grab_path": "clipboard",
+  "provenance": "VERIFIED-GENERATED: Chrome 152 (Blink) selection.toString() of the section (Claude Browser pane, page served from 127.0.0.1). Chrome exposes no usable AXSelectedText to Hark (SelectionGrabber falls back to Cmd-C); Blink's clipboard text/plain uses the same TextIterator (BELIEVED).",
+  "tier": "core",
+  "raw": "Climate Report 2025\nGlobal temperatures rose again. Scientists expect the trend to continue.\n\nKey findings\nSea levels rose by 4 mm. Arctic ice declined.\n\nMethods\nWe used satellite data.",
+  "expected_units": [
+   {
+    "text": "Climate Report 2025",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Global temperatures rose again. Scientists expect the trend to continue.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Key findings",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Sea levels rose by 4 mm. Arctic ice declined.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Methods",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "We used satellite data.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Same DOM as safari_headings_paras: Blink puts \\n\\n AFTER paragraphs but only \\n after headings, so every heading glues onto its paragraph today."
+ },
+ {
+  "id": "chrome_headline_byline",
+  "source": "Chrome: news headline/byline",
+  "app_bundle_id": "com.google.Chrome",
+  "grab_path": "clipboard",
+  "provenance": "VERIFIED-GENERATED: Chrome 152 (Blink) selection.toString() of the section (Claude Browser pane, page served from 127.0.0.1). Chrome exposes no usable AXSelectedText to Hark (SelectionGrabber falls back to Cmd-C); Blink's clipboard text/plain uses the same TextIterator (BELIEVED).",
+  "tier": "core",
+  "raw": "City council approves new bike lanes\nBy Maria Gomez\n\nUpdated 4:15 PM EDT, Tue October 6, 2026\n\nThe city council voted 7-2 on Tuesday to approve a network of protected bike lanes downtown.",
+  "expected_units": [
+   {
+    "text": "City council approves new bike lanes",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "By Maria Gomez",
+    "kind": "other",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Updated 4:15 PM EDT, Tue October 6, 2026",
+    "kind": "other",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "The city council voted 7-2 on Tuesday to approve a network of protected bike lanes downtown.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Headline glues to byline today: 'City council approves new bike lanes By Maria Gomez'."
+ },
+ {
+  "id": "chrome_notes_like",
+  "source": "Chrome: h1/h2 + ul + p",
+  "app_bundle_id": "com.google.Chrome",
+  "grab_path": "clipboard",
+  "provenance": "VERIFIED-GENERATED: Chrome 152 (Blink) selection.toString() of the section (Claude Browser pane, page served from 127.0.0.1). Chrome exposes no usable AXSelectedText to Hark (SelectionGrabber falls back to Cmd-C); Blink's clipboard text/plain uses the same TextIterator (BELIEVED).",
+  "tier": "core",
+  "raw": "Trip plan\nRCT design\nTo cut down on latency, we will secure advance approval to publish the outcome.\nday 1: RR ×/÷ 9 (95% CL)\nday 30: RR ×/÷ 3 (95% CL)\nNext we discuss the budget.",
+  "expected_units": [
+   {
+    "text": "Trip plan",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "RCT design",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "To cut down on latency, we will secure advance approval to publish the outcome.",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "day 1: RR ×/÷ 9 (95% CL)",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "day 30: RR ×/÷ 3 (95% CL)",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Next we discuss the budget.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Blink: heading -> single \\n even with default margins; list -> single \\n; ul->p single \\n. Identical shape to the Notes bug report."
+ },
+ {
+  "id": "chrome_partial_mid_word",
+  "source": "Chrome: drag starting and ending mid-word",
+  "app_bundle_id": "com.google.Chrome",
+  "grab_path": "clipboard",
+  "provenance": "VERIFIED-GENERATED: Chrome 152 (Blink) selection.toString() of the section (Claude Browser pane, page served from 127.0.0.1). Chrome exposes no usable AXSelectedText to Hark (SelectionGrabber falls back to Cmd-C); Blink's clipboard text/plain uses the same TextIterator (BELIEVED).",
+  "tier": "core",
+  "raw": "ection could start in the middle of it and still continue onward.\n\nSecond heading\nFinal paragrap",
+  "expected_units": [
+   {
+    "text": "ection could start in the middle of it and still continue onward.",
+    "kind": "sentence_run",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Second heading",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Final paragrap",
+    "kind": "sentence_run",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Selection begins/ends inside words. Fragment first line is not a heading even though it has no capital."
+ },
+ {
+  "id": "chrome_readme",
+  "source": "Chrome: README with code block",
+  "app_bundle_id": "com.google.Chrome",
+  "grab_path": "clipboard",
+  "provenance": "VERIFIED-GENERATED: Chrome 152 (Blink) selection.toString() of the section (Claude Browser pane, page served from 127.0.0.1). Chrome exposes no usable AXSelectedText to Hark (SelectionGrabber falls back to Cmd-C); Blink's clipboard text/plain uses the same TextIterator (BELIEVED).",
+  "tier": "core",
+  "raw": "Installation\nInstall with Homebrew:\n\nbrew install hark\nhark --version\nUsage\nSelect text in any app\nPress ⌥⎋",
+  "expected_units": [
+   {
+    "text": "Installation",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Install with Homebrew:",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "brew install hark",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "hark --version",
+    "kind": "other",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Usage",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Select text in any app",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Press ⌥⎋",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Code lines and the following heading are all single-\\n lines."
+ },
+ {
+  "id": "chrome_tailwind_reset",
+  "source": "Chrome: margin-reset page",
+  "app_bundle_id": "com.google.Chrome",
+  "grab_path": "clipboard",
+  "provenance": "VERIFIED-GENERATED: Chrome 152 (Blink) selection.toString() of the section (Claude Browser pane, page served from 127.0.0.1). Chrome exposes no usable AXSelectedText to Hark (SelectionGrabber falls back to Cmd-C); Blink's clipboard text/plain uses the same TextIterator (BELIEVED).",
+  "tier": "core",
+  "raw": "Pricing\nSimple plans for every team.\n\nStarter\nFree forever\n\nUp to 3 projects\nCommunity support\nPro\n$12 per user per month. Billed annually.",
+  "expected_units": [
+   {
+    "text": "Pricing",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Simple plans for every team.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Starter",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Free forever",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Up to 3 projects",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Community support",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Pro",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "$12 per user per month. Billed annually.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Blink's paragraph blank lines do not depend on margins (contrast safari_tailwind_reset). 'Community support\\nPro' (list end -> heading) is a single \\n."
+ },
+ {
+  "id": "chrome_tweet",
+  "source": "Chrome: social post with counters",
+  "app_bundle_id": "com.google.Chrome",
+  "grab_path": "clipboard",
+  "provenance": "VERIFIED-GENERATED: Chrome 152 (Blink) selection.toString() of the section (Claude Browser pane, page served from 127.0.0.1). Chrome exposes no usable AXSelectedText to Hark (SelectionGrabber falls back to Cmd-C); Blink's clipboard text/plain uses the same TextIterator (BELIEVED).",
+  "tier": "stretch",
+  "raw": "Dana Lee@danalee·3h\nShipping the new release today. Huge thanks to everyone who tested the beta\n12481.2K",
+  "expected_units": [
+   {
+    "text": "Dana Lee@danalee·3h",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Shipping the new release today. Huge thanks to everyone who tested the beta",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "12481.2K",
+    "kind": "other",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Counters '12', '48', '1.2K' concatenate into '12481.2K' (unrecoverable; would be read as a number)."
+ },
+ {
+  "id": "code_jsdoc",
+  "source": "Code editor: JSDoc block comment",
+  "app_bundle_id": "com.microsoft.VSCode",
+  "grab_path": "clipboard",
+  "provenance": "MODELED: editors copy file text verbatim.",
+  "tier": "stretch",
+  "raw": "/**\n * Cut the opener at the nearest clause boundary so\n * first audio arrives quickly.\n * @param {string} text normalized input\n */\nexport function chunk(text) {\n",
+  "expected_units": [
+   {
+    "text": "Cut the opener at the nearest clause boundary so first audio arrives quickly.",
+    "kind": "sentence_run",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "@param {string} text normalized input",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "export function chunk(text) {",
+    "kind": "other",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "' * ' is a comment gutter, not a bullet: textnorm's '*' bullet rule today turns the wrapped comment into two sentences ('...boundary so.' / 'first audio arrives quickly.')."
+ },
+ {
+  "id": "code_python_comments",
+  "source": "Code editor (VS Code/Xcode): Python with a wrapped comment",
+  "app_bundle_id": "com.microsoft.VSCode",
+  "grab_path": "clipboard",
+  "provenance": "MODELED: editors copy file text verbatim with the file's EOL.",
+  "tier": "stretch",
+  "raw": "def mean(xs):\n    # Guard against empty input, which callers\n    # occasionally pass after filtering.\n    if not xs:\n        return 0.0\n    return sum(xs) / len(xs)\n",
+  "expected_units": [
+   {
+    "text": "def mean(xs):",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "# Guard against empty input, which callers occasionally pass after filtering.",
+    "kind": "sentence_run",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "if not xs:",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "return 0.0",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "return sum(xs) / len(xs)",
+    "kind": "other",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "A two-line comment is wrapped prose (join, drop the second '#'); code lines are records. textnorm currently strips '# ' as a markdown heading."
+ },
+ {
+  "id": "gdocs_clipboard",
+  "source": "Google Docs in Chrome (clipboard; Docs' own copy serializer)",
+  "app_bundle_id": "com.google.Chrome",
+  "grab_path": "clipboard",
+  "provenance": "MODELED-FROM-DOCS: Docs renders to canvas, so AX selection is unavailable and Hark falls back to Cmd-C; user reports say bullets are lost entirely in plain-text paste (support.google.com/docs/thread/18600683, github.com/talonvoice/talon/issues/432); paragraphs are single \\n. Not verified (needs a signed-in Docs session).",
+  "tier": "core",
+  "raw": "Launch Plan\nOverview\nWe will open the beta to 500 users in November. Pricing will be announced at launch.\nRisks\nServer capacity during the first week\nApp review delays (iOS only)\nOwners:\nEthan – engineering\nDana – marketing\n",
+  "expected_units": [
+   {
+    "text": "Launch Plan",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Overview",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "We will open the beta to 500 users in November. Pricing will be announced at launch.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Risks",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Server capacity during the first week",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "App review delays (iOS only)",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Owners:",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Ethan – engineering",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Dana – marketing",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Headings and list items are indistinguishable glyph-less short lines; all need boundaries. 'Owners:' is a lead-in label."
+ },
+ {
+  "id": "keynote_ax_slide",
+  "source": "Keynote slide body (AX/copy)",
+  "app_bundle_id": "com.apple.iWork.Keynote",
+  "grab_path": "ax",
+  "provenance": "MODELED: Keynote bullets are paragraph styles; nesting by indent level only. Not verified.",
+  "tier": "core",
+  "raw": "Why Hark?\nPrivate by default\nNo audio ever leaves your Mac\nFast\nFirst audio in under half a second\n",
+  "expected_units": [
+   {
+    "text": "Why Hark?",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Private by default",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "No audio ever leaves your Mac",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Fast",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "First audio in under half a second",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Slide text: title ends with '?', items are fragments, one-word item 'Fast' (a level-1 bullet with a level-2 child) - indistinguishable from a heading."
+ },
+ {
+  "id": "mail_plaintext_72col_quoted",
+  "source": "Plain-text email, 72-col hard-wrapped with '> ' quoting (raw source / terminal mail client / plain-text compose)",
+  "app_bundle_id": "com.apple.mail",
+  "grab_path": "clipboard",
+  "provenance": "VERIFIED-GENERATED (text shape only): wrapped with Python textwrap at 72/70 columns, the same greedy algorithm mail clients use. How Apple Mail displays/copies '>' quote levels (it renders them as blockquote bars) is NOT verified.",
+  "tier": "core",
+  "raw": "Hi Dana,\n\nThanks for the quick turnaround on the draft. I read it twice and I\nthink the structure works, but the introduction still buries the main\nresult. Kokoro is mentioned four times before we say what we measured.\n\nI would move the latency table up front and cut the history section\nentirely.\n\nThanks,\nEthan\n\nOn Oct 6, 2026, at 9:14 AM, Dana Lee <dana@example.com> wrote:\n\n> Here is the revised draft. I reorganized the methods section as you\n> suggested and added the new benchmark numbers from the M4 runs.\n>\n> Dana\n\n-- \nSam Rivera\nAcme Lab\n",
+  "expected_units": [
+   {
+    "text": "Hi Dana,",
+    "kind": "other",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Thanks for the quick turnaround on the draft. I read it twice and I think the structure works, but the introduction still buries the main result. Kokoro is mentioned four times before we say what we measured.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "I would move the latency table up front and cut the history section entirely.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Thanks,",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Ethan",
+    "kind": "other",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "On Oct 6, 2026, at 9:14 AM, Dana Lee <dana@example.com> wrote:",
+    "kind": "other",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Here is the revised draft. I reorganized the methods section as you suggested and added the new benchmark numbers from the M4 runs.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Dana",
+    "kind": "other",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Sam Rivera",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Acme Lab",
+    "kind": "other",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Hard-wrapped prose: every single \\n inside a paragraph is a soft wrap and must NOT get a period. '>' alone is an empty quoted line (paragraph break inside the quote). '-- ' is the signature delimiter (not spoken)."
+ },
+ {
+  "id": "mail_rich_signature",
+  "source": "Apple Mail rich message (WebKit) - signature block",
+  "app_bundle_id": "com.apple.mail",
+  "grab_path": "clipboard",
+  "provenance": "MODELED: from the verified WebKit div convention (each div line -> single \\n).",
+  "tier": "core",
+  "raw": "Let me know if Thursday works.\n\nBest,\nSam Rivera\nFounder, Acme Lab\n+1 (555) 010-2233\nacme.io\n",
+  "expected_units": [
+   {
+    "text": "Let me know if Thursday works.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Best,",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Sam Rivera",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Founder, Acme Lab",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "+1 (555) 010-2233",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "acme.io",
+    "kind": "other",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Signature lines: short, glyph-less, end in digits/domain - each its own unit."
+ },
+ {
+  "id": "md_hardwrapped",
+  "source": "Markdown source in an editor, hard-wrapped (fill-column ~80)",
+  "app_bundle_id": "com.microsoft.VSCode",
+  "grab_path": "clipboard",
+  "provenance": "VERIFIED-GENERATED (shape): Python textwrap greedy fill at 80 and 75 columns (the latter chosen so a wrapped line starts with 'I').",
+  "tier": "core",
+  "raw": "# Hark design notes\n\nHark reads selected text aloud using a local neural voice. Everything runs on\nthe Mac, so no text or audio leaves the machine, and Kokoro was chosen because\nit is small, fast, and natural on long passages.\n\n## Chunking\nThe chunker cuts the first sentence short so that audio starts quickly, and\nI measured roughly 400 ms to first audio on an M4 in Low Power Mode. Later\nchunks grow geometrically, which keeps synthesis ahead of playback.\n\nApple Notes and Google Docs never hard-wrap lines, but PDFs and plain-text email\nalways do. That difference is the root of the heading glue bug.\n",
+  "expected_units": [
+   {
+    "text": "Hark design notes",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Hark reads selected text aloud using a local neural voice. Everything runs on the Mac, so no text or audio leaves the machine, and Kokoro was chosen because it is small, fast, and natural on long passages.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Chunking",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "The chunker cuts the first sentence short so that audio starts quickly, and I measured roughly 400 ms to first audio on an M4 in Low Power Mode. Later chunks grow geometrically, which keeps synthesis ahead of playback.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Apple Notes and Google Docs never hard-wrap lines, but PDFs and plain-text email always do. That difference is the root of the heading glue bug.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "'## Chunking' is immediately followed by wrapped prose with no blank line; inside paragraphs lines start with 'I' / proper nouns. textnorm strips '#' so the heading becomes indistinguishable from prose."
+ },
+ {
+  "id": "md_hardwrapped_crlf",
+  "source": "Same markdown file saved with CRLF (Windows-authored repo)",
+  "app_bundle_id": "com.microsoft.VSCode",
+  "grab_path": "clipboard",
+  "provenance": "MODELED: identical to md_hardwrapped with \\n -> \\r\\n (VS Code copies using the document EOL: BELIEVED).",
+  "tier": "core",
+  "raw": "# Hark design notes\r\n\r\nHark reads selected text aloud using a local neural voice. Everything runs on\r\nthe Mac, so no text or audio leaves the machine, and Kokoro was chosen because\r\nit is small, fast, and natural on long passages.\r\n\r\n## Chunking\r\nThe chunker cuts the first sentence short so that audio starts quickly, and\r\nI measured roughly 400 ms to first audio on an M4 in Low Power Mode. Later\r\nchunks grow geometrically, which keeps synthesis ahead of playback.\r\n\r\nApple Notes and Google Docs never hard-wrap lines, but PDFs and plain-text email\r\nalways do. That difference is the root of the heading glue bug.\r\n",
+  "expected_units": [
+   {
+    "text": "Hark design notes",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Hark reads selected text aloud using a local neural voice. Everything runs on the Mac, so no text or audio leaves the machine, and Kokoro was chosen because it is small, fast, and natural on long passages.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Chunking",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "The chunker cuts the first sentence short so that audio starts quickly, and I measured roughly 400 ms to first audio on an M4 in Low Power Mode. Later chunks grow geometrically, which keeps synthesis ahead of playback.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Apple Notes and Google Docs never hard-wrap lines, but PDFs and plain-text email always do. That difference is the root of the heading glue bug.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "'\\r\\n\\r\\n' must be a paragraph break; '\\r\\n' inside a paragraph a soft wrap."
+ },
+ {
+  "id": "md_lists_mixed_indent",
+  "source": "Markdown source: wrapped list items, nested with spaces vs tab",
+  "app_bundle_id": "com.microsoft.VSCode",
+  "grab_path": "clipboard",
+  "provenance": "MODELED: typical hand-written markdown.",
+  "tier": "core",
+  "raw": "- day 1: RR ×/÷ 9 (95% CL)\n- day 30: RR ×/÷ 3 (95% CL)\n- This item is long enough that the author wrapped it\n  onto a second line with a two-space indent.\n    - nested with four spaces\n\t- nested with a tab\n1. Next steps:\n2. Confirm with Dana (by Friday)\n",
+  "expected_units": [
+   {
+    "text": "day 1: RR ×/÷ 9 (95% CL)",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "day 30: RR ×/÷ 3 (95% CL)",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "This item is long enough that the author wrapped it onto a second line with a two-space indent.",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "nested with four spaces",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "nested with a tab",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Next steps:",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Confirm with Dana (by Friday)",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Items ending ')' get no period from textnorm (_SENTENCE_END includes ')') but the chunker only splits on [.!?] -> 'day 1 ... (95% CL) day 30 ...' glue today even WITH glyphs (diagnosis #3). The indented continuation line must join its item."
+ },
+ {
+  "id": "md_setext_headings",
+  "source": "Markdown source: setext headings",
+  "app_bundle_id": "com.microsoft.VSCode",
+  "grab_path": "clipboard",
+  "provenance": "MODELED: CommonMark setext syntax.",
+  "tier": "core",
+  "raw": "Hark\n====\n\nLocal text-to-speech for macOS.\n\nInstall\n-------\nRun make install, then open Hark from Applications.\n",
+  "expected_units": [
+   {
+    "text": "Hark",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Local text-to-speech for macOS.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Install",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Run make install, then open Hark from Applications.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Underline rows ('====', '-------') are not speech; the '-------' line must not be read as a bullet or 'dash dash'."
+ },
+ {
+  "id": "messages_bubble",
+  "source": "Messages (copy of one bubble with Shift-Return lines)",
+  "app_bundle_id": "com.apple.MobileSMS",
+  "grab_path": "clipboard",
+  "provenance": "MODELED: message text keeps typed newlines as \\n. Not verified.",
+  "tier": "core",
+  "raw": "running late\nbe there in 10\nsave me a seat 🙏",
+  "expected_units": [
+   {
+    "text": "running late",
+    "kind": "sentence_run",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "be there in 10",
+    "kind": "sentence_run",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "save me a seat 🙏",
+    "kind": "sentence_run",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Short lowercase lines, no punctuation: a 'lowercase next line => soft wrap' rule would glue them. Line-length is the only signal (all far below any wrap width)."
+ },
+ {
+  "id": "notes_ax_full_note",
+  "source": "Apple Notes (AX)",
+  "app_bundle_id": "com.apple.Notes",
+  "grab_path": "ax",
+  "provenance": "VERIFIED-GENERATED: built with Apple Notes' own text model in-process (NotesShared.framework ICTTTextStorage + ICTTParagraphStyle, macOS 27); Notes' editor ICTK2MacTextView is an NSTextView subclass that does not override accessibilitySelectedText, and NSTextView AX selected text == storage substring (verified with a plain NSTextView).",
+  "tier": "core",
+  "raw": "Hark launch checklist\nBefore beta\nFix the heading glue bug in the chunker\nRecord demo video (60 s max)\nUse the Notes example\nOwners\nEthan: engineering\nDana: marketing and the landing page\nSign the build with the stable identity\nSubmit for notarization\nShip when all boxes are checked. If anything slips, we move the date rather than cut the review.\nmake install && make test\n",
+  "expected_units": [
+   {
+    "text": "Hark launch checklist",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Before beta",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Fix the heading glue bug in the chunker",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Record demo video (60 s max)",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Use the Notes example",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Owners",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Ethan: engineering",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Dana: marketing and the landing page",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Sign the build with the stable identity",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Submit for notarization",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Ship when all boxes are checked. If anything slips, we move the date rather than cut the review.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "make install && make test",
+    "kind": "other",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Title(0) / Heading(1) / Subheading(2) / bullet(100) / dash list nested indent 1 (101) / numbered (102) / checklist done+undone (103) / body (3) / monospaced (4). All arrive as bare lines; nesting, numbers and checkbox state are invisible. 'Owners' (subheading) vs 'Ethan: engineering' (numbered item) differ only by style."
+ },
+ {
+  "id": "notes_ax_line_separator",
+  "source": "Apple Notes (AX) with Ctrl-Return line breaks",
+  "app_bundle_id": "com.apple.Notes",
+  "grab_path": "ax",
+  "provenance": "VERIFIED-ANALOG: AppKit StandardKeyBinding.dict binds ^Return to insertLineBreak:, and NSTextView.insertLineBreak inserts U+2028 (verified in-process). Whether Notes overrides it is not verified.",
+  "tier": "core",
+  "raw": "Dentist Tuesday 3:30 pm Bring the insurance card\nGroceries\nOat milk\nCoffee beans\n",
+  "expected_units": [
+   {
+    "text": "Dentist",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Tuesday 3:30 pm",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Bring the insurance card",
+    "kind": "other",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Groceries",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Oat milk",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Coffee beans",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "U+2028 is a line break, not a space: chunker's '\\n' logic ignores it and Python's \\s treats it as a plain space, so today these glue. str.splitlines() does split on it."
+ },
+ {
+  "id": "notes_ax_partial_start",
+  "source": "Apple Notes (AX), selection starts mid-line",
+  "app_bundle_id": "com.apple.Notes",
+  "grab_path": "ax",
+  "provenance": "VERIFIED-ANALOG: substring of a Notes storage string (AX returns the exact selected substring).",
+  "tier": "core",
+  "raw": "latency, we will secure advance approval to publish the interim results\nday 1: RR ×/÷ 9 (95% CL)",
+  "expected_units": [
+   {
+    "text": "latency, we will secure advance approval to publish the interim results",
+    "kind": "sentence_run",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "day 1: RR ×/÷ 9 (95% CL)",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "First line is a fragment (starts lowercase, mid-sentence) and is NOT a soft-wrap continuation of anything. No trailing newline because the drag ended inside the last item."
+ },
+ {
+  "id": "notes_ax_rct_design",
+  "source": "Apple Notes (AX kAXSelectedTextAttribute)",
+  "app_bundle_id": "com.apple.Notes",
+  "grab_path": "ax",
+  "provenance": "VERIFIED-GENERATED: built with Apple Notes' own text model in-process (NotesShared.framework ICTTTextStorage + ICTTParagraphStyle, macOS 27); Notes' editor ICTK2MacTextView is an NSTextView subclass that does not override accessibilitySelectedText, and NSTextView AX selected text == storage substring (verified with a plain NSTextView). Content from the reported bug.",
+  "tier": "core",
+  "raw": "RCT design\nTo cut down on latency, we will secure advance approval to publish the interim results within two weeks of each analysis\nday 1: RR ×/÷ 9 (95% CL)\nday 30: RR ×/÷ 3 (95% CL)\n",
+  "expected_units": [
+   {
+    "text": "RCT design",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "To cut down on latency, we will secure advance approval to publish the interim results within two weeks of each analysis",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "day 1: RR ×/÷ 9 (95% CL)",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "day 30: RR ×/÷ 3 (95% CL)",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "The reported bug. Heading style and bullets are paragraph attributes only: no glyph, no '#', no indent reach AX. Notes never hard-wraps, so EVERY \\n here is structural. Items end in ')' (diagnosis #3) and a long item has no final period."
+ },
+ {
+  "id": "notes_ax_steps_colon",
+  "source": "Apple Notes (AX) numbered steps with lead-in colon",
+  "app_bundle_id": "com.apple.Notes",
+  "grab_path": "ax",
+  "provenance": "VERIFIED-ANALOG: same storage convention as notes_ax_full_note (bare lines).",
+  "tier": "core",
+  "raw": "Set up a new Mac\nOpen System Settings.\nChoose a voice:\nKokoro (default)\nSoprano\nRestart Hark.\n",
+  "expected_units": [
+   {
+    "text": "Set up a new Mac",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Open System Settings.",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Choose a voice:",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Kokoro (default)",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Soprano",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Restart Hark.",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Mix of full-sentence items ending '.', a lead-in ending ':', an item ending ')' and a one-word item. Nested level of 'Kokoro'/'Soprano' is invisible."
+ },
+ {
+  "id": "notes_ax_table_attachment",
+  "source": "Apple Notes (AX), selection spanning a table",
+  "app_bundle_id": "com.apple.Notes",
+  "grab_path": "ax",
+  "provenance": "MODELED: Notes tables/images are text attachments (ICTableTextAttachment class verified to exist in NotesUI); attachments occupy U+FFFC (NSAttachmentCharacter) in an NSTextStorage. Exact AX string for the attachment not verified (ICTK2MacTextView overrides accessibilityValue).",
+  "tier": "core",
+  "raw": "Budget\n￼\nTotals are estimates until the vendor confirms.\n",
+  "expected_units": [
+   {
+    "text": "Budget",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Totals are estimates until the vendor confirms.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "U+FFFC must be dropped (textnorm _CONTROL does not strip it today) and its line must not glue 'Budget' to the next paragraph."
+ },
+ {
+  "id": "notes_clipboard_plaintext",
+  "source": "Apple Notes (clipboard fallback, public.utf8-plain-text)",
+  "app_bundle_id": "com.apple.Notes",
+  "grab_path": "clipboard",
+  "provenance": "VERIFIED-GENERATED: -[ICTTTextStorage copyDataForUTI:@\"public.utf8-plain-text\" range:...] output for the same note as notes_ax_full_note, EXCEPT numbered items: the in-process run printed '0.' for every numbered item (no numbering context); real Notes is assumed to print 1., 2.",
+  "tier": "core",
+  "raw": "Hark launch checklist\nBefore beta\n* Fix the heading glue bug in the chunker\n* Record demo video (60 s max)\n    - Use the Notes example\nOwners\n1. Ethan: engineering\n2. Dana: marketing and the landing page\n- [x] Sign the build with the stable identity\n- [ ] Submit for notarization\nShip when all boxes are checked. If anything slips, we move the date rather than cut the review.\nmake install && make test\n",
+  "expected_units": [
+   {
+    "text": "Hark launch checklist",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Before beta",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Fix the heading glue bug in the chunker",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Record demo video (60 s max)",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Use the Notes example",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Owners",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Ethan: engineering",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Dana: marketing and the landing page",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Sign the build with the stable identity",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Submit for notarization",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Ship when all boxes are checked. If anything slips, we move the date rather than cut the review.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "make install && make test",
+    "kind": "other",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Notes' plain-text flavor is markdown-ish: '* ' bullets, 4-space-indented '- ' for nested dash items, 'N. ' numbers, '- [x] ' / '- [ ] ' checklists, but headings stay bare (no '#'). '- [ ]' must be stripped, not spoken as 'bracket'."
+ },
+ {
+  "id": "pages_ax_report",
+  "source": "Pages (AX/copy)",
+  "app_bundle_id": "com.apple.iWork.Pages",
+  "grab_path": "ax",
+  "provenance": "MODELED: Pages list bullets and heading styles are paragraph styles (not text) and Shift-Return is a U+2028 line break - BELIEVED from iWork behavior + the verified AppKit analog; not verified against Pages.",
+  "tier": "core",
+  "raw": "Quarterly Report\nSummary\nRevenue grew 12% year over year, driven by subscriptions. Margins held steady.\nHighlights\nNew enterprise tier launched in May\nChurn fell to 2.1%\nPrepared by Finance October 2026\n",
+  "expected_units": [
+   {
+    "text": "Quarterly Report",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Summary",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Revenue grew 12% year over year, driven by subscriptions. Margins held steady.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Highlights",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "New enterprise tier launched in May",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Churn fell to 2.1%",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Prepared by Finance",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "October 2026",
+    "kind": "other",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Word-processor convention: \\n is always a paragraph end; U+2028 a line break within one."
+ },
+ {
+  "id": "pdf_cocoa_wrapped_bullets",
+  "source": "Preview: Cocoa text system PDF (TextEdit/Pages-style export), wrapped bullet",
+  "app_bundle_id": "com.apple.Preview",
+  "grab_path": "ax",
+  "provenance": "VERIFIED-GENERATED: PDF generated on this Mac (NSTextView.dataWithPDF, justified, hyphenationFactor 1, NSTextList with literal '\\t•\\t' markers) and extracted with PDFKit PDFPage.string (macOS 27) - the engine Preview uses for selection/copy (Preview == PDFKit: BELIEVED).",
+  "tier": "core",
+  "raw": "Quarterly Planning Notes\nThe committee reviewed the proposed reorganization of\nthe engineering department and concluded that the admin-\nistrative overhead was unsustainable. Information gathered\nfrom interviews suggests that most teams would welcome\nconsolidation.\n• Hire two site reliability engineers\n• Retire the legacy billing system by June and migrate\nthe remaining enterprise customers to the new\nplatform\n• Review vendor contracts (security)\nNext Steps\nBudget approval is expected in April.",
+  "expected_units": [
+   {
+    "text": "Quarterly Planning Notes",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "The committee reviewed the proposed reorganization of the engineering department and concluded that the administrative overhead was unsustainable. Information gathered from interviews suggests that most teams would welcome consolidation.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Hire two site reliability engineers",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Retire the legacy billing system by June and migrate the remaining enterprise customers to the new platform",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Review vendor contracts (security)",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Next Steps",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Budget approval is expected in April.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Marker tab becomes a single space ('• Hire'). The wrapped item's continuation lines LOSE their hanging indent in extracted text and end with a one-word line 'platform' with no punctuation, followed by the next '• '. 'consolidation.' short last line of a paragraph."
+ },
+ {
+  "id": "pdf_compound_vs_hyphenation",
+  "source": "PDF line-end hyphens: hyphenation vs real compounds",
+  "app_bundle_id": "com.apple.Preview",
+  "grab_path": "ax",
+  "provenance": "MODELED: from verified PDFKit behavior (line-end '-' is kept verbatim followed by \\n).",
+  "tier": "core",
+  "raw": "The so-called time-to-\nfirst-audio metric is well-\nknown, but it is rarely re-\nported for on-device sys-\ntems such as Hark.",
+  "expected_units": [
+   {
+    "text": "The so-called time-to-first-audio metric is well-known, but it is rarely reported for on-device systems such as Hark.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Same glyph sequence '-\\n' must be KEPT in 'time-to-first', 'well-known' and REMOVED in 'reported', 'systems'. Needs a lexicon or a 'both halves are words' check; segmentation must be a single paragraph either way. Scorers should compare hyphen joins leniently."
+ },
+ {
+  "id": "pdf_latex_cross_page",
+  "source": "Preview: drag across a page break (starts mid-word)",
+  "app_bundle_id": "com.apple.Preview",
+  "grab_path": "ax",
+  "provenance": "VERIFIED-GENERATED: PDF generated on this Mac (pdflatex, 2 pages) and extracted with PDFKit PDFDocument.selection(from:at:to:at:).string (macOS 27) - the engine Preview uses for selection/copy (Preview == PDFKit: BELIEVED).",
+  "tier": "stretch",
+  "raw": "easured change. In total, 1,204 specimens were cata-\nlogued and photographed for later analysis by the team in\nAnn Arbor.\nI should note that several sites were inaccessible after\nthe July floods. Data from those sites were imputed using\nthe regional average, which may understate local variabil-\nity. Readersinterestedintheimputationprocedureshould\nChapter 3. Field Methods 2\nconsult Appendix B, where the full model is described in\ndetail.\nThe remaining sites were stratified by depth and by\nsubstrate type. Gravel, sand, and silt were treated as\nseparate strata because previous work had shown large\ndifferences in community composition between them.",
+  "expected_units": [
+   {
+    "text": "easured change. In total, 1,204 specimens were catalogued and photographed for later analysis by the team in Ann Arbor.",
+    "kind": "sentence_run",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "I should note that several sites were inaccessible after the July floods. Data from those sites were imputed using the regional average, which may understate local variability. Readersinterestedintheimputationprocedureshould consult Appendix B, where the full model is described in detail.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "The remaining sites were stratified by depth and by substrate type. Gravel, sand, and silt were treated as separate strata because previous work had shown large differences in community composition between them.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "The next page's running head 'Chapter 3. Field Methods 2' lands MID-SENTENCE between 'should' and 'consult'. Ideal: drop it and join. Core-acceptable: isolate it as its own unit with soft boundaries (no sentence fall on 'should'). Starts mid-word ('easured'). Short last line 'detail.' ends a paragraph."
+ },
+ {
+  "id": "pdf_latex_onecol_page",
+  "source": "Preview: one-column LaTeX page, Cmd-A",
+  "app_bundle_id": "com.apple.Preview",
+  "grab_path": "ax",
+  "provenance": "VERIFIED-GENERATED: PDF generated on this Mac (pdflatex, 11pt, fancyhdr running head) and extracted with PDFKit PDFPage.string (macOS 27) - the engine Preview uses for selection/copy (Preview == PDFKit: BELIEVED).",
+  "tier": "core",
+  "raw": "Chapter 3. Field Methods 1\n3.2 Sampling Design\nResearchers at the University of Michigan collected sam-\nplesfromforty-twositesalongtheriverduringthesummer\nof 2024. Each site was visited twice. The first visit estab-\nlished a baseline; the second, conducted six weeks later,\nmeasured change. In total, 1,204 specimens were cata-\nlogued and photographed for later analysis by the team in\nAnn Arbor.\nI should note that several sites were inaccessible after\nthe July floods. Data from those sites were imputed using\nthe regional average, which may understate local variabil-\nity. Readersinterestedintheimputationprocedureshould",
+  "expected_units": [
+   {
+    "text": "Chapter 3. Field Methods 1",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "3.2 Sampling Design",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Researchers at the University of Michigan collected samplesfromforty-twositesalongtheriverduringthesummer of 2024. Each site was visited twice. The first visit established a baseline; the second, conducted six weeks later, measured change. In total, 1,204 specimens were catalogued and photographed for later analysis by the team in Ann Arbor.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "I should note that several sites were inaccessible after the July floods. Data from those sites were imputed using the regional average, which may understate local variability. Readersinterestedintheimputationprocedureshould",
+    "kind": "sentence_run",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Running head + page number first ('Chapter 3.' contains a period). Paragraph break after the short line 'Ann Arbor.' is a single \\n (first-line indent is lost); next paragraph starts with 'I'. End-of-line hyphenation is a plain '-' ('sam-\\nples', 'estab-\\nlished', 'cata-\\nlogued', 'variabil-\\nity'). PDFKit drops inter-word spaces on tightly set TeX lines ('plesfromforty...') - kept verbatim, not this fix's job. Header ideally dropped (stretch); core: isolated, not glued to the heading."
+ },
+ {
+  "id": "pdf_latex_twocol_drag",
+  "source": "Preview: drag down column 1 of a two-column paper",
+  "app_bundle_id": "com.apple.Preview",
+  "grab_path": "ax",
+  "provenance": "VERIFIED-GENERATED: PDF generated on this Mac (pdflatex twocolumn article) and extracted with PDFKit PDFPage.selection(from:to:).string (macOS 27) - the engine Preview uses for selection/copy (Preview == PDFKit: BELIEVED).",
+  "tier": "core",
+  "raw": "Neural text-to-speech has become fast enough to run en-\ntirely on a laptop. However, most systems synthesize\na whole sentence before playing anything, which makes\nthe first response feel sluggish. In this paper we measure\nthe effect of splitting the input into progressively larger\npieces. Apple Silicon machines were used throughout,\nand Kokoro was chosen because of its permissive license.\nI want to emphasize that the method is model-agnostic.\nInformation retrieval researchers have long studied sim-\nilar trade-offs between responsiveness and quality.\nThe remainder of this paper is organized as follows.\nSection 2 describes the system, and Section 3 presents\nthe results.\n4 Conclusion\nA short opener is a cheap, effective way to make local\nspeech synthesis feel instant.\nReferences\n[1] Hexgrad. Kokoro-82M: an open-weight TTS model.\n2025.\n[2] B.SmithandL.Chen.Streamingspeechsynthesison\nmobile devices. In Proceedings of Interspeech, pages\n1234–1238, 2023.\n2 Method\n2.1 Chunking\nWe split the normalized text at sentence boundaries,\nthencutthefirstsentenceatthenearestclauseboundary\nafter roughly thirty-two characters. Subsequent chu",
+  "expected_units": [
+   {
+    "text": "Neural text-to-speech has become fast enough to run entirely on a laptop. However, most systems synthesize a whole sentence before playing anything, which makes the first response feel sluggish. In this paper we measure the effect of splitting the input into progressively larger pieces. Apple Silicon machines were used throughout, and Kokoro was chosen because of its permissive license. I want to emphasize that the method is model-agnostic. Information retrieval researchers have long studied similar trade-offs between responsiveness and quality.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "The remainder of this paper is organized as follows. Section 2 describes the system, and Section 3 presents the results.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "4 Conclusion",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "A short opener is a cheap, effective way to make local speech synthesis feel instant.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "References",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "[1] Hexgrad. Kokoro-82M: an open-weight TTS model. 2025.",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "[2] B.SmithandL.Chen.Streamingspeechsynthesison mobile devices. In Proceedings of Interspeech, pages 1234–1238, 2023.",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "2 Method",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "2.1 Chunking",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "We split the normalized text at sentence boundaries, thencutthefirstsentenceatthenearestclauseboundary after roughly thirty-two characters. Subsequent chu",
+    "kind": "sentence_run",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "A drag that stays in column 1 visually still picks up column-2 blocks in PDFKit order, and ends mid-word ('chu')."
+ },
+ {
+  "id": "pdf_latex_twocol_page",
+  "source": "Preview: two-column LaTeX paper, Cmd-A on page 1",
+  "app_bundle_id": "com.apple.Preview",
+  "grab_path": "ax",
+  "provenance": "VERIFIED-GENERATED: PDF generated on this Mac (pdflatex twocolumn article) and extracted with PDFKit PDFPage.string (macOS 27) - the engine Preview uses for selection/copy (Preview == PDFKit: BELIEVED).",
+  "tier": "core",
+  "raw": "Reducing Time-to-First-Audio in Local Speech Synthesis\nJane Doe Sam Park\nAbstract\nWe study how chunking strategies affect perceived la-\ntency in neural text-to-speech systems running on con-\nsumer hardware. Our results show that a short open-\ning chunk reduces time-to-first-audio by more than half\nwithout measurable loss of naturalness.\n3 Results\n3.1 Latency\nMedian time-to-first-audio fell from 910 ms to 380 ms\n(Table 1). The improvement held across all voices, al-\nthough the effect was smaller for the slowest voice.\n3.2 Naturalness\nRatings did not differ significantly between conditions\n(p = 0.41). Participants occasionally noticed the seam\nafter the opener, but described it as a natural pause.\n1 Introduction\nNeural text-to-speech has become fast enough to run en-\ntirely on a laptop. However, most systems synthesize\na whole sentence before playing anything, which makes\nthe first response feel sluggish. In this paper we measure\nthe effect of splitting the input into progressively larger\npieces. Apple Silicon machines were used throughout,\nand Kokoro was chosen because of its permissive license.\nI want to emphasize that the method is model-agnostic.\nInformation retrieval researchers have long studied sim-\nilar trade-offs between responsiveness and quality.\nThe remainder of this paper is organized as follows.\nSection 2 describes the system, and Section 3 presents\nthe results.\n4 Conclusion\nA short opener is a cheap, effective way to make local\nspeech synthesis feel instant.\nReferences\n[1] Hexgrad. Kokoro-82M: an open-weight TTS model.\n2025.\n[2] B.SmithandL.Chen.Streamingspeechsynthesison\nmobile devices. In Proceedings of Interspeech, pages\n1234–1238, 2023.\n2 Method\n2.1 Chunking\nWe split the normalized text at sentence boundaries,\nthencutthefirstsentenceatthenearestclauseboundary\nafter roughly thirty-two characters. Subsequent chunks\nmay grow to at most three times the amount of audio\nalready queued, which keeps the synthesizer ahead of the\nplayback head.\n2.2 Participants\nTwelvevolunteersratedeachsampleonafive-pointscale.\nThey were not told which condition they were hearing.\n• Baseline: whole sentences, no opener.\n• Opener: a 32-character first chunk.\n• Ramp: opener plus geometric growth.\n1",
+  "expected_units": [
+   {
+    "text": "Reducing Time-to-First-Audio in Local Speech Synthesis",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Jane Doe Sam Park",
+    "kind": "other",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Abstract",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "We study how chunking strategies affect perceived latency in neural text-to-speech systems running on consumer hardware. Our results show that a short opening chunk reduces time-to-first-audio by more than half without measurable loss of naturalness.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "3 Results",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "3.1 Latency",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Median time-to-first-audio fell from 910 ms to 380 ms (Table 1). The improvement held across all voices, although the effect was smaller for the slowest voice.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "3.2 Naturalness",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Ratings did not differ significantly between conditions (p = 0.41). Participants occasionally noticed the seam after the opener, but described it as a natural pause.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "1 Introduction",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Neural text-to-speech has become fast enough to run entirely on a laptop. However, most systems synthesize a whole sentence before playing anything, which makes the first response feel sluggish. In this paper we measure the effect of splitting the input into progressively larger pieces. Apple Silicon machines were used throughout, and Kokoro was chosen because of its permissive license. I want to emphasize that the method is model-agnostic. Information retrieval researchers have long studied similar trade-offs between responsiveness and quality.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "The remainder of this paper is organized as follows. Section 2 describes the system, and Section 3 presents the results.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "4 Conclusion",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "A short opener is a cheap, effective way to make local speech synthesis feel instant.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "References",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "[1] Hexgrad. Kokoro-82M: an open-weight TTS model. 2025.",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "[2] B.SmithandL.Chen.Streamingspeechsynthesison mobile devices. In Proceedings of Interspeech, pages 1234–1238, 2023.",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "2 Method",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "2.1 Chunking",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "We split the normalized text at sentence boundaries, thencutthefirstsentenceatthenearestclauseboundary after roughly thirty-two characters. Subsequent chunks may grow to at most three times the amount of audio already queued, which keeps the synthesizer ahead of the playback head.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "2.2 Participants",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Twelvevolunteersratedeachsampleonafive-pointscale. They were not told which condition they were hearing.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Baseline: whole sentences, no opener.",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Opener: a 32-character first chunk.",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Ramp: opener plus geometric growth.",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "1",
+    "kind": "other",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "PDFKit reading order interleaves the columns (title, abstract, col-2 top, col-1, col-2 bottom, col-1 bottom) - order is NOT ours to fix; segmentation is. Lines inside paragraphs begin with 'I', 'Information', 'Section 2', '(Table 1).', '(p = 0.41).'. Numbered section headings '3.1 Latency' have no punctuation; '2 Method' starts with a bare digit. Reference [1] wraps to a 5-char line '2025.'. Trailing page number '1' (droppable)."
+ },
+ {
+  "id": "pdf_webkit_report",
+  "source": "Preview: WebKit-generated PDF (justified, hyphens:auto, ul)",
+  "app_bundle_id": "com.apple.Preview",
+  "grab_path": "ax",
+  "provenance": "VERIFIED-GENERATED: PDF generated on this Mac (WKWebView.createPDF of HTML with text-align:justify; hyphens:auto) and extracted with PDFKit PDFPage.string (macOS 27) - the engine Preview uses for selection/copy (Preview == PDFKit: BELIEVED).",
+  "tier": "core",
+  "raw": "Annual Infrastructure Review\n1. Overview\nThe infrastructure team completed the migration of all produc-\ntion databases to the new storage cluster in March. Informa-\ntion about the remaining legacy services is summarized below,\ntogether with recommendations for the next fiscal year.\n2. Key Risks\nSingle-region deployment of the authentication service\nUnpatched kernels on twelve build hosts.\nVendor lock-in (storage)\nMicrosoft Azure and Amazon Web Services were evaluated as\nsecondary regions. New York and London offices will be con-\nsulted before a decision is made.",
+  "expected_units": [
+   {
+    "text": "Annual Infrastructure Review",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "1. Overview",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "The infrastructure team completed the migration of all production databases to the new storage cluster in March. Information about the remaining legacy services is summarized below, together with recommendations for the next fiscal year.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "2. Key Risks",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Single-region deployment of the authentication service",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Unpatched kernels on twelve build hosts.",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Vendor lock-in (storage)",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Microsoft Azure and Amazon Web Services were evaluated as secondary regions. New York and London offices will be consulted before a decision is made.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "WebKit-drawn list bullets are NOT extractable: list items arrive glyph-less. 'Single-region deployment of the authentication service' is nearly full width, so a would-the-next-word-fit test says soft wrap (wrong). Numbered headings '1. Overview' look like numbered list items to textnorm. 'Informa-\\ntion', 'produc-\\ntion', 'con-\\nsulted' hyphenation."
+ },
+ {
+  "id": "pdf_wrapped_digit_dash_starts",
+  "source": "Hard-wrapped prose whose lines start with '12.' and an em dash",
+  "app_bundle_id": "com.apple.Preview",
+  "grab_path": "ax",
+  "provenance": "MODELED: PDFKit keeps line starts verbatim (verified); content constructed to hit textnorm's _BULLET rule on wrapped prose.",
+  "tier": "core",
+  "raw": "The procedure is described in the appendix, beginning on page\n12. Each sample was dried, weighed, and stored at -20 °C\n— a step that earlier studies skipped — before analysis by\nMorgan and colleagues in Boston.\n",
+  "expected_units": [
+   {
+    "text": "The procedure is described in the appendix, beginning on page 12. Each sample was dried, weighed, and stored at -20 °C — a step that earlier studies skipped — before analysis by Morgan and colleagues in Boston.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "textnorm today strips '12. ' as a numbered bullet (the page number vanishes) and appends '.' after '-20 °C' and after 'analysis by'; it also strips the leading em dash. All three lines are soft wraps."
+ },
+ {
+  "id": "plaintext_allcaps_numbered_headings",
+  "source": "Plain-text legal document (TXT/PDF): ALL-CAPS numbered headings",
+  "app_bundle_id": "com.apple.TextEdit",
+  "grab_path": "ax",
+  "provenance": "MODELED: common terms-of-service plain-text layout, hard-wrapped at 62 columns.",
+  "tier": "core",
+  "raw": "TERMS OF SERVICE\n\n1. ACCEPTANCE OF TERMS\nBy accessing or using the service, you agree to be bound by\nthese terms. If you do not agree, do not use the service.\n\n2. CHANGES TO THESE TERMS\nWe may revise these terms at any time by posting an updated\nversion.\n",
+  "expected_units": [
+   {
+    "text": "TERMS OF SERVICE",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "1. ACCEPTANCE OF TERMS",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "By accessing or using the service, you agree to be bound by these terms. If you do not agree, do not use the service.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "2. CHANGES TO THESE TERMS",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "We may revise these terms at any time by posting an updated version.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Regression guard: today's pipeline handles this mostly by accident ('1. ' bullet rule). 'version.' is a one-word final line."
+ },
+ {
+  "id": "plaintext_label_value_lines",
+  "source": "Form/receipt text (PDF or web): Label: value lines",
+  "app_bundle_id": "com.apple.Preview",
+  "grab_path": "ax",
+  "provenance": "MODELED: typical form/receipt layout.",
+  "tier": "core",
+  "raw": "Name: Jane Doe\nEmail: jane@example.com\nPhone: (555) 010-2233\nOrder total: $42.00\n",
+  "expected_units": [
+   {
+    "text": "Name: Jane Doe",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Email: jane@example.com",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Phone: (555) 010-2233",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Order total: $42.00",
+    "kind": "other",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Each line ends without terminal punctuation (')' or digits) and the next starts with a capitalized 'Label:'; must not glue ('Jane Doe Email: jane at example.com Phone...')."
+ },
+ {
+  "id": "plaintext_short_last_line_then_label",
+  "source": "Hard-wrapped notes: short wrapped line ending in a function word",
+  "app_bundle_id": "com.apple.TextEdit",
+  "grab_path": "ax",
+  "provenance": "MODELED: narrow hard-wrapped text (e.g. a 40-col plain-text note or OCR'd column).",
+  "tier": "core",
+  "raw": "We covered the roadmap and agreed that\nthe pricing discussion should move to the\nnext meeting\nAction items\nDana to draft the FAQ\nEthan to fix the chunker\n",
+  "expected_units": [
+   {
+    "text": "We covered the roadmap and agreed that the pricing discussion should move to the next meeting",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Action items",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Dana to draft the FAQ",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Ethan to fix the chunker",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "'the\\nnext meeting': a line ending in 'the' can never end a unit (function-word signal), and 'next meeting' is the SHORT last line of the wrapped paragraph followed by a short heading - both short, both unpunctuated."
+ },
+ {
+  "id": "plaintext_wrapped_capital_starts",
+  "source": "Hard-wrapped plain .txt opened in TextEdit (plain-text mode) - wrapped lines start with capitals",
+  "app_bundle_id": "com.apple.TextEdit",
+  "grab_path": "ax",
+  "provenance": "VERIFIED-GENERATED (shape): textwrap at 34 columns, chosen so wrapped lines start with 'Paris' and 'I'.",
+  "tier": "core",
+  "raw": "Last spring the committee met in\nParis to go over the proposal, and\nI argued that the launch timeline,\nnot the budget, was NASA's biggest\nrisk. We agreed to revisit it in\nJune.\n",
+  "expected_units": [
+   {
+    "text": "Last spring the committee met in Paris to go over the proposal, and I argued that the launch timeline, not the budget, was NASA's biggest risk. We agreed to revisit it in June.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Every \\n is a soft wrap; 'capitalized next line => new sentence' would break 'met in | Paris' and 'and | I'. Line-length/fit evidence is the discriminator. App id is TextEdit, yet hard wraps exist: a bundle-id prior ('TextEdit never hard-wraps') must stay a soft prior."
+ },
+ {
+  "id": "safari_blockquote",
+  "source": "Safari blockquote with attribution footer",
+  "app_bundle_id": "com.apple.Safari",
+  "grab_path": "clipboard",
+  "provenance": "VERIFIED-GENERATED: WKWebView (WebKit, macOS 27) selection.toString() of the section in web.html. Safari's AXWebArea returns no AXSelectedText (verified: nil via AXUIElement on a WKWebView), so Hark uses Cmd-C, whose text/plain is the same TextIterator output (nbsp->space on copy: BELIEVED). The quotation and its (fictional) author are self-written stand-ins for the original.",
+  "tier": "core",
+  "raw": "As the author put it:\n\nA tool you stop noticing is a tool that works.\n\n— Ada Brooks\nThat idea shaped the lab.\n\n",
+  "expected_units": [
+   {
+    "text": "As the author put it:",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "A tool you stop noticing is a tool that works.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "— Ada Brooks",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "That idea shaped the lab.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "'— Ada Brooks' starts with an em dash that textnorm treats as a bullet glyph; harmless here but the same rule breaks PDF prose (see pdf_wrapped_digit_dash_starts)."
+ },
+ {
+  "id": "safari_div_headings",
+  "source": "Safari div-based (non-semantic) headings",
+  "app_bundle_id": "com.apple.Safari",
+  "grab_path": "clipboard",
+  "provenance": "VERIFIED-GENERATED: WKWebView (WebKit, macOS 27) selection.toString() of the section in web2.html. Safari's AXWebArea returns no AXSelectedText (verified: nil via AXUIElement on a WKWebView), so Hark uses Cmd-C, whose text/plain is the same TextIterator output (nbsp->space on copy: BELIEVED).",
+  "tier": "core",
+  "raw": "Release notes\nVersion 2.4\nWe fixed a crash when opening large files. Performance is better on older Macs.\nKnown issues\nSync may pause after sleep\n",
+  "expected_units": [
+   {
+    "text": "Release notes",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Version 2.4",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "We fixed a crash when opening large files. Performance is better on older Macs.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Known issues",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Sync may pause after sleep",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Divs never get extra newlines in either engine: headings styled with CSS only look exactly like the Notes case."
+ },
+ {
+  "id": "safari_divs_only",
+  "source": "Safari short label lines (checkout page)",
+  "app_bundle_id": "com.apple.Safari",
+  "grab_path": "clipboard",
+  "provenance": "VERIFIED-GENERATED: WKWebView (WebKit, macOS 27) selection.toString() of the section in web.html. Safari's AXWebArea returns no AXSelectedText (verified: nil via AXUIElement on a WKWebView), so Hark uses Cmd-C, whose text/plain is the same TextIterator output (nbsp->space on copy: BELIEVED).",
+  "tier": "core",
+  "raw": "Shipping address\nOrder summary\nTotal: $42.00\n",
+  "expected_units": [
+   {
+    "text": "Shipping address",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Order summary",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Total: $42.00",
+    "kind": "other",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Glyph-less, punctuation-less short lines; 'Total: $42.00' ends in a digit/period sequence."
+ },
+ {
+  "id": "safari_figure_caption",
+  "source": "Safari figure with img + figcaption",
+  "app_bundle_id": "com.apple.Safari",
+  "grab_path": "clipboard",
+  "provenance": "VERIFIED-GENERATED: WKWebView (WebKit, macOS 27) selection.toString() of the section in web.html. Safari's AXWebArea returns no AXSelectedText (verified: nil via AXUIElement on a WKWebView), so Hark uses Cmd-C, whose text/plain is the same TextIterator output (nbsp->space on copy: BELIEVED).",
+  "tier": "core",
+  "raw": "The results are shown below.\n\n\nFigure 2: Revenue by quarter\nRevenue peaked in Q2.\n\n",
+  "expected_units": [
+   {
+    "text": "The results are shown below.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Figure 2: Revenue by quarter",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Revenue peaked in Q2.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "The image contributes an empty line (alt text not emitted by selection.toString; copy may emit alt text - BELIEVED). Caption has no final punctuation."
+ },
+ {
+  "id": "safari_headings_paras",
+  "source": "Safari (default UA margins)",
+  "app_bundle_id": "com.apple.Safari",
+  "grab_path": "clipboard",
+  "provenance": "VERIFIED-GENERATED: WKWebView (WebKit, macOS 27) selection.toString() of the section in web.html. Safari's AXWebArea returns no AXSelectedText (verified: nil via AXUIElement on a WKWebView), so Hark uses Cmd-C, whose text/plain is the same TextIterator output (nbsp->space on copy: BELIEVED).",
+  "tier": "core",
+  "raw": "Climate Report 2025\n\nGlobal temperatures rose again. Scientists expect the trend to continue.\n\nKey findings\n\nSea levels rose by 4 mm. Arctic ice declined.\n\nMethods\n\nWe used satellite data.\n\n",
+  "expected_units": [
+   {
+    "text": "Climate Report 2025",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Global temperatures rose again. Scientists expect the trend to continue.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Key findings",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Sea levels rose by 4 mm. Arctic ice declined.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Methods",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "We used satellite data.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "WebKit adds an extra \\n after blocks with vertical margins (h1-h6, p), so default-styled pages already give blank lines - this case passes today."
+ },
+ {
+  "id": "safari_headline_byline",
+  "source": "Safari news article headline/byline/dateline",
+  "app_bundle_id": "com.apple.Safari",
+  "grab_path": "clipboard",
+  "provenance": "VERIFIED-GENERATED: WKWebView (WebKit, macOS 27) selection.toString() of the section in web2.html. Safari's AXWebArea returns no AXSelectedText (verified: nil via AXUIElement on a WKWebView), so Hark uses Cmd-C, whose text/plain is the same TextIterator output (nbsp->space on copy: BELIEVED).",
+  "tier": "core",
+  "raw": "City council approves new bike lanes\n\nBy Maria Gomez\n\nUpdated 4:15 PM EDT, Tue October 6, 2026\n\nThe city council voted 7-2 on Tuesday to approve a network of protected bike lanes downtown.\n\n",
+  "expected_units": [
+   {
+    "text": "City council approves new bike lanes",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "By Maria Gomez",
+    "kind": "other",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Updated 4:15 PM EDT, Tue October 6, 2026",
+    "kind": "other",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "The city council voted 7-2 on Tuesday to approve a network of protected bike lanes downtown.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Default margins -> blank lines; contrast chrome_headline_byline."
+ },
+ {
+  "id": "safari_inline_buttons",
+  "source": "Safari inline-block buttons and metadata",
+  "app_bundle_id": "com.apple.Safari",
+  "grab_path": "clipboard",
+  "provenance": "VERIFIED-GENERATED: WKWebView (WebKit, macOS 27) selection.toString() of the section in web.html. Safari's AXWebArea returns no AXSelectedText (verified: nil via AXUIElement on a WKWebView), so Hark uses Cmd-C, whose text/plain is the same TextIterator output (nbsp->space on copy: BELIEVED).",
+  "tier": "stretch",
+  "raw": "Great article\n\nLikeShareReply\nPosted 3 hours ago\n\n",
+  "expected_units": [
+   {
+    "text": "Great article",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "LikeShareReply",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Posted 3 hours ago",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Inline-block siblings are concatenated with NO separator ('LikeShareReply'); not recoverable from line structure (camel-case split would be a separate heuristic)."
+ },
+ {
+  "id": "safari_nav_menu",
+  "source": "Safari page selection that includes a nav menu",
+  "app_bundle_id": "com.apple.Safari",
+  "grab_path": "clipboard",
+  "provenance": "VERIFIED-GENERATED: WKWebView (WebKit, macOS 27) selection.toString() of the section in web.html. Safari's AXWebArea returns no AXSelectedText (verified: nil via AXUIElement on a WKWebView), so Hark uses Cmd-C, whose text/plain is the same TextIterator output (nbsp->space on copy: BELIEVED).",
+  "tier": "core",
+  "raw": "Home\nProducts\nPricing\nAbout us\nWelcome to Acme\n\nWe build tools for teams.\n\n",
+  "expected_units": [
+   {
+    "text": "Home",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Products",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Pricing",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "About us",
+    "kind": "other",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Welcome to Acme",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "We build tools for teams.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Flex-row nav items still come out one per line (block li). Ideal (stretch) would drop the menu."
+ },
+ {
+  "id": "safari_nested_lists",
+  "source": "Safari nested ul/ol",
+  "app_bundle_id": "com.apple.Safari",
+  "grab_path": "clipboard",
+  "provenance": "VERIFIED-GENERATED: WKWebView (WebKit, macOS 27) selection.toString() of the section in web.html. Safari's AXWebArea returns no AXSelectedText (verified: nil via AXUIElement on a WKWebView), so Hark uses Cmd-C, whose text/plain is the same TextIterator output (nbsp->space on copy: BELIEVED).",
+  "tier": "core",
+  "raw": "Fruits\nApples\nPears\nVegetables\nPreheat the oven to 350°F.\nMix the flour and sugar\nSift first\nBake for 20 minutes\n",
+  "expected_units": [
+   {
+    "text": "Fruits",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Apples",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Pears",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Vegetables",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Preheat the oven to 350°F.",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Mix the flour and sugar",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Sift first",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Bake for 20 minutes",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "No markers, no indentation, no numbers; the ul->ol boundary is invisible (lenient: sentence vs paragraph after 'Vegetables')."
+ },
+ {
+  "id": "safari_readme",
+  "source": "Safari GitHub-style README (pre/code, kbd)",
+  "app_bundle_id": "com.apple.Safari",
+  "grab_path": "clipboard",
+  "provenance": "VERIFIED-GENERATED: WKWebView (WebKit, macOS 27) selection.toString() of the section in web2.html. Safari's AXWebArea returns no AXSelectedText (verified: nil via AXUIElement on a WKWebView), so Hark uses Cmd-C, whose text/plain is the same TextIterator output (nbsp->space on copy: BELIEVED).",
+  "tier": "core",
+  "raw": "Installation\n\nInstall with Homebrew:\n\nbrew install hark\nhark --version\nUsage\n\nSelect text in any app\nPress ⌥⎋\n",
+  "expected_units": [
+   {
+    "text": "Installation",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Install with Homebrew:",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "brew install hark",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "hark --version",
+    "kind": "other",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Usage",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Select text in any app",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Press ⌥⎋",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "<pre> lines are hard lines; heading 'Usage' follows the code block with a single \\n."
+ },
+ {
+  "id": "safari_table",
+  "source": "Safari table with caption",
+  "app_bundle_id": "com.apple.Safari",
+  "grab_path": "clipboard",
+  "provenance": "VERIFIED-GENERATED: WKWebView (WebKit, macOS 27) selection.toString() of the section in web.html. Safari's AXWebArea returns no AXSelectedText (verified: nil via AXUIElement on a WKWebView), so Hark uses Cmd-C, whose text/plain is the same TextIterator output (nbsp->space on copy: BELIEVED).",
+  "tier": "core",
+  "raw": "Quarterly revenue\nRegion\tQ1\tQ2\nNorth America\t$1.2M\t$1.4M\nEurope\t$0.9M\t$1.1M\nRevenue grew in every region.\n\n",
+  "expected_units": [
+   {
+    "text": "Quarterly revenue",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Region",
+    "kind": "table_cell",
+    "boundary_after": "soft"
+   },
+   {
+    "text": "Q1",
+    "kind": "table_cell",
+    "boundary_after": "soft"
+   },
+   {
+    "text": "Q2",
+    "kind": "table_cell",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "North America",
+    "kind": "table_cell",
+    "boundary_after": "soft"
+   },
+   {
+    "text": "$1.2M",
+    "kind": "table_cell",
+    "boundary_after": "soft"
+   },
+   {
+    "text": "$1.4M",
+    "kind": "table_cell",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Europe",
+    "kind": "table_cell",
+    "boundary_after": "soft"
+   },
+   {
+    "text": "$0.9M",
+    "kind": "table_cell",
+    "boundary_after": "soft"
+   },
+   {
+    "text": "$1.1M",
+    "kind": "table_cell",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Revenue grew in every region.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Cells \\t, rows \\n, caption on its own line. Tabs are currently collapsed to spaces -> whole table becomes one run-on 'sentence'."
+ },
+ {
+  "id": "safari_tailwind_reset",
+  "source": "Safari, page with CSS margin reset (Tailwind preflight style)",
+  "app_bundle_id": "com.apple.Safari",
+  "grab_path": "clipboard",
+  "provenance": "VERIFIED-GENERATED: WKWebView (WebKit, macOS 27) selection.toString() of the section in web2.html. Safari's AXWebArea returns no AXSelectedText (verified: nil via AXUIElement on a WKWebView), so Hark uses Cmd-C, whose text/plain is the same TextIterator output (nbsp->space on copy: BELIEVED).",
+  "tier": "core",
+  "raw": "Pricing\nSimple plans for every team.\nStarter\nFree forever\nUp to 3 projects\nCommunity support\nPro\n$12 per user per month. Billed annually.\n",
+  "expected_units": [
+   {
+    "text": "Pricing",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Simple plans for every team.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Starter",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Free forever",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Up to 3 projects",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Community support",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Pro",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "$12 per user per month. Billed annually.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Same markup class as above but h1-h3/p/ul margins are 0 -> WebKit emits a SINGLE \\n everywhere. Most modern sites reset margins, so Safari copies are usually single-newline."
+ },
+ {
+  "id": "safari_td_br",
+  "source": "Safari table cell containing <br>",
+  "app_bundle_id": "com.apple.Safari",
+  "grab_path": "clipboard",
+  "provenance": "VERIFIED-GENERATED: WKWebView (WebKit, macOS 27) selection.toString() of the section in web2.html. Safari's AXWebArea returns no AXSelectedText (verified: nil via AXUIElement on a WKWebView), so Hark uses Cmd-C, whose text/plain is the same TextIterator output (nbsp->space on copy: BELIEVED).",
+  "tier": "core",
+  "raw": "Mon\tStandup\nDesign review\nTue\tPlanning\n",
+  "expected_units": [
+   {
+    "text": "Mon",
+    "kind": "table_cell",
+    "boundary_after": "soft"
+   },
+   {
+    "text": "Standup",
+    "kind": "table_cell",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Design review",
+    "kind": "table_cell",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Tue",
+    "kind": "table_cell",
+    "boundary_after": "soft"
+   },
+   {
+    "text": "Planning",
+    "kind": "table_cell",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "A <br> inside a cell produces \\n mid-row: the next line ('Design review') has no tab and belongs to the previous cell."
+ },
+ {
+  "id": "safari_wiki_edit_citations",
+  "source": "Safari Wikipedia-style heading with [edit] and citations",
+  "app_bundle_id": "com.apple.Safari",
+  "grab_path": "clipboard",
+  "provenance": "VERIFIED-GENERATED: WKWebView (WebKit, macOS 27) selection.toString() of the section in web.html. Safari's AXWebArea returns no AXSelectedText (verified: nil via AXUIElement on a WKWebView), so Hark uses Cmd-C, whose text/plain is the same TextIterator output (nbsp->space on copy: BELIEVED).",
+  "tier": "core",
+  "raw": "History [edit]\n\nThe town was founded in 1820.[1] It grew quickly after the railway arrived.[2]\n\n",
+  "expected_units": [
+   {
+    "text": "History [edit]",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "The town was founded in 1820. It grew quickly after the railway arrived.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "'[edit]' is UI chrome; textnorm removes [1]/[2] but not [edit]. Citation markers are omitted from the expected text (not speech)."
+ },
+ {
+  "id": "sheet_excel_crlf_quoted",
+  "source": "Excel range copy with a multi-line cell",
+  "app_bundle_id": "com.microsoft.Excel",
+  "grab_path": "clipboard",
+  "provenance": "MODELED (low confidence): Excel quotes cells containing line breaks and uses CRLF row ends in its text flavor (documented for Windows; Mac not verified).",
+  "tier": "stretch",
+  "raw": "Account\tOwner\tNext step\r\nAcme\tDana\t\"Renewal due Friday\nCall before 10 am\"\r\nGlobex\tSam\tNone\r\n",
+  "expected_units": [
+   {
+    "text": "Account",
+    "kind": "table_cell",
+    "boundary_after": "soft"
+   },
+   {
+    "text": "Owner",
+    "kind": "table_cell",
+    "boundary_after": "soft"
+   },
+   {
+    "text": "Next step",
+    "kind": "table_cell",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Acme",
+    "kind": "table_cell",
+    "boundary_after": "soft"
+   },
+   {
+    "text": "Dana",
+    "kind": "table_cell",
+    "boundary_after": "soft"
+   },
+   {
+    "text": "Renewal due Friday",
+    "kind": "table_cell",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Call before 10 am",
+    "kind": "table_cell",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Globex",
+    "kind": "table_cell",
+    "boundary_after": "soft"
+   },
+   {
+    "text": "Sam",
+    "kind": "table_cell",
+    "boundary_after": "soft"
+   },
+   {
+    "text": "None",
+    "kind": "table_cell",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Bare \\n inside a quoted cell vs \\r\\n row ends; quotes are CSV/TSV escaping, not speech."
+ },
+ {
+  "id": "sheet_tsv",
+  "source": "Numbers / Google Sheets range copy (TSV)",
+  "app_bundle_id": "com.apple.iWork.Numbers",
+  "grab_path": "clipboard",
+  "provenance": "VERIFIED-ANALOG: both browser engines serialize tables as \\t-cells/\\n-rows (verified); spreadsheet apps use the same TSV shape (BELIEVED).",
+  "tier": "core",
+  "raw": "Region\tQ1\tQ2\tGrowth\nNorth America\t1.2\t1.4\t17%\nEurope\t0.9\t1.1\t22%\n",
+  "expected_units": [
+   {
+    "text": "Region",
+    "kind": "table_cell",
+    "boundary_after": "soft"
+   },
+   {
+    "text": "Q1",
+    "kind": "table_cell",
+    "boundary_after": "soft"
+   },
+   {
+    "text": "Q2",
+    "kind": "table_cell",
+    "boundary_after": "soft"
+   },
+   {
+    "text": "Growth",
+    "kind": "table_cell",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "North America",
+    "kind": "table_cell",
+    "boundary_after": "soft"
+   },
+   {
+    "text": "1.2",
+    "kind": "table_cell",
+    "boundary_after": "soft"
+   },
+   {
+    "text": "1.4",
+    "kind": "table_cell",
+    "boundary_after": "soft"
+   },
+   {
+    "text": "17%",
+    "kind": "table_cell",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Europe",
+    "kind": "table_cell",
+    "boundary_after": "soft"
+   },
+   {
+    "text": "0.9",
+    "kind": "table_cell",
+    "boundary_after": "soft"
+   },
+   {
+    "text": "1.1",
+    "kind": "table_cell",
+    "boundary_after": "soft"
+   },
+   {
+    "text": "22%",
+    "kind": "table_cell",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Rows are records; cells within a row need at least a word gap (soft)."
+ },
+ {
+  "id": "slack_message_list",
+  "source": "Slack desktop (Electron), posted message with rich-text bullets",
+  "app_bundle_id": "com.tinyspeck.slackmacgap",
+  "grab_path": "clipboard",
+  "provenance": "MODELED: Slack marks lists with data-stringify-type/indent attributes for its own copy serializer (forum.asana.com/t/slack/656270); the '• ' prefix in plain text is BELIEVED, not verified.",
+  "tier": "core",
+  "raw": "Release checklist for Friday:\n• bump version to 0.9\n• tag the build\n• post in #announcements\nping me if anything breaks",
+  "expected_units": [
+   {
+    "text": "Release checklist for Friday:",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "bump version to 0.9",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "tag the build",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "post in #announcements",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "ping me if anything breaks",
+    "kind": "sentence_run",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Lowercase, punctuation-free lines that are nevertheless separate utterances."
+ },
+ {
+  "id": "terminal_git_log",
+  "source": "Terminal: command + output",
+  "app_bundle_id": "com.apple.Terminal",
+  "grab_path": "ax",
+  "provenance": "VERIFIED-GENERATED: real `git log --oneline -3` output of this repo; Terminal copy/AX semantics (trailing spaces trimmed, soft-wrapped long lines rejoined) BELIEVED.",
+  "tier": "stretch",
+  "raw": "$ git log --oneline -3\n24aa0af Finer playback speeds around 1x with −/+ HUD controls\nfc1687e Cut time-to-first-audio and stop harkd ballooning to 17 GB\n177fe55 Sign with a stable identity when available\n",
+  "expected_units": [
+   {
+    "text": "$ git log --oneline -3",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "24aa0af Finer playback speeds around 1x with −/+ HUD controls",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "fc1687e Cut time-to-first-audio and stop harkd ballooning to 17 GB",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "177fe55 Sign with a stable identity when available",
+    "kind": "other",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Record-per-line output: every line is a unit, none ends in punctuation, lines start with hashes."
+ },
+ {
+  "id": "terminal_man_page",
+  "source": "Terminal: man page (hanging-indent hard wrap)",
+  "app_bundle_id": "com.apple.Terminal",
+  "grab_path": "ax",
+  "provenance": "VERIFIED-ANALOG: the layout of `man <page> | col -bx` output on macOS 27 (5-space flag column, 13-space hanging indent, two spaces after '.'), verified on a real page; the text is self-written for a fictional option list.",
+  "tier": "core",
+  "raw": "     -B      Speak citation markers instead of skipping them (as defined by\n             citations(5) and the active reading profile) in the text as \\nnn,\n             where nnn is the number of the note in the source document.  This\n             option is not available for text copied from a PDF (\"Preview\").\n\n     -C      Keep reading past the end of the selection; this is the default when\n             a document is open.\n",
+  "expected_units": [
+   {
+    "text": "-B Speak citation markers instead of skipping them (as defined by citations(5) and the active reading profile) in the text as \\nnn, where nnn is the number of the note in the source document. This option is not available for text copied from a PDF (\"Preview\").",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "-C Keep reading past the end of the selection; this is the default when a document is open.",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Continuation lines are indented 13 spaces (hanging indent) - indentation deeper than the first line signals continuation. Double space after '.' (man/troff convention). Lines start with a '-B' flag (not a bullet: no space after '-')."
+ },
+ {
+  "id": "terminal_python_traceback",
+  "source": "Terminal: Python traceback",
+  "app_bundle_id": "com.apple.Terminal",
+  "grab_path": "ax",
+  "provenance": "VERIFIED-GENERATED: real CPython traceback; path shortened.",
+  "tier": "stretch",
+  "raw": "Traceback (most recent call last):\n  File \"/Users/demo/demo/tb.py\", line 7, in <module>\n    load(\"missing.json\")\n  File \"/Users/demo/demo/tb.py\", line 4, in load\n    with open(path) as f:\nFileNotFoundError: [Errno 2] No such file or directory: 'missing.json'\n",
+  "expected_units": [
+   {
+    "text": "Traceback (most recent call last):",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "File \"/Users/demo/demo/tb.py\", line 7, in <module>",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "load(\"missing.json\")",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "File \"/Users/demo/demo/tb.py\", line 4, in load",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "with open(path) as f:",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "FileNotFoundError: [Errno 2] No such file or directory: 'missing.json'",
+    "kind": "other",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Indentation alternates 2/4 spaces but every line is its own record; deeper indent here does NOT mean continuation (contrast terminal_man_page)."
+ },
+ {
+  "id": "textedit_ax_br_u2028",
+  "source": "TextEdit/AppKit text (AX): HTML <br> / RTF line breaks",
+  "app_bundle_id": "com.apple.TextEdit",
+  "grab_path": "ax",
+  "provenance": "VERIFIED-GENERATED: AppKit HTML importer (textutil -convert txt == NSAttributedString(html:).string, macOS 27) - what a Cocoa text view holds after HTML is pasted/opened, returned verbatim by AX. The RTF and DOCX readers also map manual line breaks to U+2028 (verified with pandoc-generated RTF/DOCX through textutil).",
+  "tier": "core",
+  "raw": "Jane Doe Director of Research Acme Corp 123 Main St Springfield, IL 62704\n",
+  "expected_units": [
+   {
+    "text": "Jane Doe",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Director of Research",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Acme Corp",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "123 Main St",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Springfield, IL 62704",
+    "kind": "other",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "AppKit converts <br> inside <p> to U+2028 LINE SEPARATOR (verified; the same importer turned DOCX/RTF manual line breaks into U+2028 too). Address lines must not glue into one run."
+ },
+ {
+  "id": "textedit_ax_doc",
+  "source": "TextEdit rich document (AX)",
+  "app_bundle_id": "com.apple.TextEdit",
+  "grab_path": "ax",
+  "provenance": "VERIFIED-ANALOG: NSTextView typing in a list paragraph on macOS 27 inserts no marker text (NSTextList.includesTextListMarkers == NO; Return on an empty item exits the list) and AX returns the storage verbatim.",
+  "tier": "core",
+  "raw": "Chapter One\nIt was late when the train finally pulled into the station. Nobody was waiting on the platform.\nShe picked up her bag and walked toward the exit\nThings to pack\nPassport\nCharger (USB-C)\n",
+  "expected_units": [
+   {
+    "text": "Chapter One",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "It was late when the train finally pulled into the station. Nobody was waiting on the platform.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "She picked up her bag and walked toward the exit",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Things to pack",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Passport",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Charger (USB-C)",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "A real paragraph that the author left without final punctuation looks exactly like a heading or a list item; all three need a boundary after them."
+ },
+ {
+  "id": "textedit_ax_paragraph_separator",
+  "source": "AppKit text with U+2029 PARAGRAPH SEPARATOR",
+  "app_bundle_id": "com.apple.TextEdit",
+  "grab_path": "ax",
+  "provenance": "VERIFIED-ANALOG: NSTextView.insertParagraphSeparator inserts U+2029 (verified). Rare in practice (programmatic/scripted insertion, some converters).",
+  "tier": "core",
+  "raw": "First paragraph ends here. Second paragraph has no final punctuation Third paragraph",
+  "expected_units": [
+   {
+    "text": "First paragraph ends here.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Second paragraph has no final punctuation",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Third paragraph",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "U+2029 must be treated as a paragraph break; today it is just \\s."
+ },
+ {
+  "id": "textedit_ax_pasted_html_lists",
+  "source": "AppKit text view holding HTML converted by NSAttributedString(html:) (TextEdit opening an .html file; Mac apps that render HTML through AppKit)",
+  "app_bundle_id": "com.apple.TextEdit",
+  "grab_path": "ax",
+  "provenance": "VERIFIED-GENERATED: AppKit HTML importer (textutil -convert txt == NSAttributedString(html:).string, macOS 27) - what a Cocoa text view holds after HTML is pasted/opened, returned verbatim by AX. NB: the RTF reader DROPS {\\listtext} markers (verified round-trip), so a paste that goes through RTF yields bare lines instead.",
+  "tier": "core",
+  "raw": "Install\n\t1\tDownload the DMG\n\t2\tDrag Hark to Applications\n\t1\tApprove the accessibility prompt\n\t3\tPress ⌥⎋ to test\nTips\n\t•\tWorks in most apps.\n\t•\tPDFs: select one paragraph at a time\nQuestions? Email us.\n",
+  "expected_units": [
+   {
+    "text": "Install",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Download the DMG",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Drag Hark to Applications",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Approve the accessibility prompt",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Press ⌥⎋ to test",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Tips",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Works in most apps.",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "PDFs: select one paragraph at a time",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Questions? Email us.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "AppKit list markers are literal text '\\t1\\t' / '\\t•\\t' / '\\t◦\\t' (numbers WITHOUT a period, wrapped in tabs) - textnorm's _BULLET (\\d{1,3}[.)]) misses '\\t1\\t', so 'one Download the DMG' is spoken. Headings and paragraphs: single \\n."
+ },
+ {
+  "id": "verse_short_lines",
+  "source": "Poem on a web page / in Notes (original text)",
+  "app_bundle_id": "com.google.Chrome",
+  "grab_path": "clipboard",
+  "provenance": "MODELED: original verse; browsers emit <br> as \\n and stanza <p> as \\n\\n (verified).",
+  "tier": "stretch",
+  "raw": "The kettle hums below the stair,\nthe window holds a square of light,\nand someone I have not yet met\nis walking home tonight.\n\nWe leave the porch lamp burning\nfor no one in particular\nIt costs so little, after all\nto be a small familiar star\n",
+  "expected_units": [
+   {
+    "text": "The kettle hums below the stair,",
+    "kind": "other",
+    "boundary_after": "soft"
+   },
+   {
+    "text": "the window holds a square of light,",
+    "kind": "other",
+    "boundary_after": "soft"
+   },
+   {
+    "text": "and someone I have not yet met",
+    "kind": "other",
+    "boundary_after": "soft"
+   },
+   {
+    "text": "is walking home tonight.",
+    "kind": "other",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "We leave the porch lamp burning",
+    "kind": "other",
+    "boundary_after": "soft"
+   },
+   {
+    "text": "for no one in particular",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "It costs so little, after all",
+    "kind": "other",
+    "boundary_after": "soft"
+   },
+   {
+    "text": "to be a small familiar star",
+    "kind": "other",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Short lines that are NOT soft wraps but also mostly not sentence ends: 'soft' = no sentence fall (joining or a comma pause both fine). 'for no one in particular' ends a sentence with no punctuation (next line capitalized) - only semantics tells it apart from a soft wrap before a proper noun."
+ },
+ {
+  "id": "whitespace_noise",
+  "source": "Selection with leading/trailing whitespace and blank-ish lines",
+  "app_bundle_id": "com.google.Chrome",
+  "grab_path": "clipboard",
+  "provenance": "MODELED: whitespace-only lines appear when selections cross empty table cells/inline-blocks.",
+  "tier": "core",
+  "raw": "  \n   Release notes\n \t \nVersion 2.4 fixes the crash on launch.\n\n\n\nThanks for testing!\n  ",
+  "expected_units": [
+   {
+    "text": "Release notes",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Version 2.4 fixes the crash on launch.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Thanks for testing!",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "A whitespace-only line (' \\t ') is a blank line (paragraph break); runs of blank lines collapse."
+ },
+ {
+  "id": "windows_crlf_agenda",
+  "source": "Windows-origin text (CRLF) e.g. Outlook/Word on Windows via Universal Clipboard, or a CRLF file in VS Code",
+  "app_bundle_id": "com.microsoft.Outlook",
+  "grab_path": "clipboard",
+  "provenance": "MODELED: CRLF is the Windows clipboard/text convention (documented); macOS Mac-origin sources were all LF in every verified run.",
+  "tier": "core",
+  "raw": "Agenda\r\n1.\tWelcome and introductions\r\n2.\tBudget review\r\n3.\tQ&A\r\n\r\nPlease send questions in advance.\r\n",
+  "expected_units": [
+   {
+    "text": "Agenda",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Welcome and introductions",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Budget review",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Q&A",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Please send questions in advance.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "\\r\\n\\r\\n must count as a blank line (paragraph break)."
+ },
+ {
+  "id": "word_ax_vertical_tab",
+  "source": "Microsoft Word (AX) with Shift-Return manual line breaks",
+  "app_bundle_id": "com.microsoft.Word",
+  "grab_path": "ax",
+  "provenance": "MODELED (low confidence): Word's manual line break is U+000B (VT) in its object model; whether AX/copy map it to U+000B, U+2028 or \\n is not verified (AppKit's DOCX reader maps <w:br/> to U+2028 - verified).",
+  "tier": "core",
+  "raw": "Dear Ms. Patel,\rThank you for your letter of 3 October. We have reviewed the proposal and are happy to proceed.\rSincerely,\u000bSam Rivera\u000bAcme Lab\r",
+  "expected_units": [
+   {
+    "text": "Dear Ms. Patel,",
+    "kind": "other",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Thank you for your letter of 3 October. We have reviewed the proposal and are happy to proceed.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Sincerely,",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Sam Rivera",
+    "kind": "other",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Acme Lab",
+    "kind": "other",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "textnorm._CONTROL deletes \\x0b outright today, producing 'Sincerely,Sam RiveraAcme Lab'. VT/FF must become line breaks before control stripping."
+ },
+ {
+  "id": "word_clipboard_cr",
+  "source": "Microsoft Word for Mac (clipboard plain text)",
+  "app_bundle_id": "com.microsoft.Word",
+  "grab_path": "clipboard",
+  "provenance": "MODELED (low confidence): Word's internal paragraph mark is CR; list labels are emitted as text '•<TAB>' / 'N.<TAB>' in plain-text copies (Windows Word->Notepad behavior). Line-ending style on the macOS pasteboard NOT verified; included so CR-only input is covered.",
+  "tier": "core",
+  "raw": "Project Kickoff\rGoals\r•\tShip the beta by March\r•\tReduce latency (p95)\r1.\tDraft the spec.\r2.\tReview with the team\rWe meet again on Monday.\r",
+  "expected_units": [
+   {
+    "text": "Project Kickoff",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Goals",
+    "kind": "heading",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "Ship the beta by March",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Reduce latency (p95)",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Draft the spec.",
+    "kind": "list_item",
+    "boundary_after": "sentence"
+   },
+   {
+    "text": "Review with the team",
+    "kind": "list_item",
+    "boundary_after": "paragraph"
+   },
+   {
+    "text": "We meet again on Monday.",
+    "kind": "paragraph",
+    "boundary_after": "paragraph"
+   }
+  ],
+  "notes": "Bare CR: the chunker only knows \\n, so nothing here is a line break today ('\\s' swallows CR)."
+ }
+]

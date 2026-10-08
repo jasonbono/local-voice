@@ -1,0 +1,148 @@
+"""normalize() + chunk() stay linear on adversarial input.
+
+Selections can be 100k chars and both run on the request path. Each shape
+below once was, or could become, a quadratic path: a regex that backtracks
+over a run, a per-line look-back, a per-chunk re-scan.
+
+Timing on a loaded laptop is noisy, so the checks measure CPU time (a
+scheduler preemption adds wall time, not CPU time), are relative and
+generous: best-of-3 (noise only adds time), a 4x larger input may take at
+most 8x as long (linear ~4x, quadratic ~16x), a pair is measured up to three
+times before failing, and the absolute caps are several times the ~100 ms
+budget. A linear path with a large constant is checked against plain
+wrapped prose of the same size.
+"""
+
+import time
+
+import pytest
+
+from harkd import dehyphen
+from harkd.chunker import chunk
+from harkd.textnorm import normalize
+
+
+def rep(unit: str, n: int) -> str:
+    return (unit * (n // len(unit) + 1))[:n]
+
+
+SHAPES = {
+    # separators and spaces
+    "cr_run": lambda n: "a" + "\r" * n + "b",
+    "nbsp_run": lambda n: "a" + "\xa0" * n + "b",
+    "ls_run": lambda n: "a" + "\u2028" * n + "b",
+    "emspace_run": lambda n: "a" + "\u2003" * n + "b",
+    # NFC reorders a run of combining marks by insertion sort
+    "combining_alternating": lambda n: "a" + rep("\u0323\u0301", n - 1),
+    "combining_decomposing": lambda n: "a" + "\u0f73" * (n - 1),
+    "combining_astral": lambda n: "a" + rep("\U0001d165\U0001d167", n - 1),
+    "combining_mixed_planes": lambda n: "a" + rep("\u0301\U0001d167", n - 1),
+    "newlines": lambda n: "\n" * n,
+    "u2029_units": lambda n: rep("a\u2029", n),
+    # chunker punctuation runs
+    "dots": lambda n: "a" + "." * n + "b",
+    "bang_question": lambda n: "a" + "!?" * (n // 2) + "b",
+    "dot_paren": lambda n: rep(".)", n),
+    "ellipsis_run": lambda n: "a" + "\u2026" * n + "b",
+    "dr_seams": lambda n: rep("Dr. ", n),
+    # markdown and URLs
+    "md_link_opens": lambda n: rep("[a](", n),
+    "open_brackets": lambda n: "[" * n,
+    "backtick_run": lambda n: "`" * n + "a",
+    "backtick_pairs": lambda n: rep("``a", n),
+    "stars": lambda n: "*" * n,
+    "url_dots_then_a": lambda n: "see http://a.com/" + "." * n + "a",
+    "www_dots_then_a": lambda n: "see www.a.com/" + "." * n + "a",
+    "www_host_chain": lambda n: rep("www.", n - 2) + "1x",
+    "www_host_chain_after_space": lambda n: "x " + rep("www.", n - 4) + "1x",
+    "www_hyphen_chain": lambda n: rep("a-www.", n - 2) + "1x",
+    "url_parens": lambda n: "see http://a.co/" + ")" * n,
+    "email_lines": lambda n: rep("a@b.co\n", n),
+    # line classification
+    "one_char_lines": lambda n: rep("a\n", n),
+    "digit_lines": lambda n: rep("1\n", n),
+    "hyphen_lines": lambda n: rep("a-\n", n),
+    "number_markers": lambda n: rep("1. ", n),
+    "heading_lines": lambda n: rep("\n   #", n),
+    "section_heading_run": lambda n: rep("2.1 Abcdefghijkl\n", n),
+    "colon_lines": lambda n: rep("a:\n", n),
+    "tsv_near_guard": lambda n: rep("ab\tcd\tef\n", n),
+    "numrow_near_guard": lambda n: rep("2023 4.2 12% 5.1\n", n),
+    "emoji_near_guard": lambda n: rep("\u25aa\ufe0f ab cdefghijkl\n", n),
+    "quote_prefixes": lambda n: rep(">" * 1000 + " x\n", n),
+    "many_cells": lambda n: rep("|" + "ab|" * 300 + "\n", n),
+    "comment_block": lambda n: rep("# the quick brown fox jumps over the lazy dog and\n", n),
+    "jsdoc_lines": lambda n: rep(" * the quick brown fox jumps over the lazy dog and\n *\n", n),
+    "wrapped_prose": lambda n: rep("The quick brown fox jumps over the lazy dog and keeps\nrunning far away ", n),
+    "long_hyphen_left": lambda n: rep("a" * 1000 + "-\nb ", n),
+    "label_line_pairs": lambda n: rep("To keep the trial blinded the statistician will hold the key\nday 1: RR\n"
+                                      "day 30: RR\n", n),
+    "page_numbers": lambda n: rep("the results were\n12\nand we ", n),
+    "citation_tail_spaces": lambda n: rep("a" + " " * 196 + "x]\n", n),
+}
+SOURCED = {  # shapes whose expensive path needs a source hint
+    "running_heads": (lambda n: rep("the procedure should\nChapter 3. Field Methods 2\nconsult the appendix ", n),
+                      "com.apple.Preview"),
+    "reflow_label_pairs": (SHAPES["label_line_pairs"], "com.apple.Notes"),
+}
+
+
+def _best(text: str, source: str | None, k: int = 3) -> float:
+    best = float("inf")
+    for _ in range(k):
+        t0 = time.process_time()
+        chunk(normalize(text, source))
+        best = min(best, time.process_time() - t0)
+    return best
+
+
+def _assert_linear(gen, source=None, n=12_500):
+    dehyphen.preload()
+    normalize("é")                     # build textnorm's lazy tables outside the timing
+    for _ in range(3):
+        small, big = _best(gen(n), source), _best(gen(4 * n), source)
+        if big < 0.5 and (big < 0.02 or big / max(small, 0.003) < 8):
+            return
+    pytest.fail(f"t({n})={small * 1000:.1f} ms, t({4 * n})={big * 1000:.1f} ms (CPU)")
+
+
+@pytest.mark.parametrize("name", list(SHAPES))
+def test_linear_time(name):
+    _assert_linear(SHAPES[name])
+
+
+@pytest.mark.parametrize("name", list(SOURCED))
+def test_linear_time_with_source_hint(name):
+    gen, source = SOURCED[name]
+    _assert_linear(gen, source)
+
+
+@pytest.mark.parametrize("unit", ["Abcde 12\n", "Dr. Abcd\n", "a) Abcdefghi\n", "Abcdefgh 12\n", "2.1 Abcdefghijkl\n",
+                                  "\u25aa\ufe0f ab cdefgh\n"])
+def test_inputs_just_under_the_classification_guard_stay_inside_budget(unit):
+    # ~100 ms on an M-series Mac in Low Power Mode; the cap leaves room for a busy machine
+    dehyphen.preload()
+    s = rep(unit, 100_000)
+    for source in (None, "com.apple.Preview", "com.apple.Notes"):
+        t = _best(s, source, k=2)
+        if t >= 0.4:
+            t = min(t, _best(s, source))         # one retry: a load spike, or real
+        assert t < 0.4, (unit, source, t)
+
+
+@pytest.mark.parametrize("name", ["citation_tail_spaces"])
+def test_linear_paths_with_a_large_constant_cost_about_what_prose_costs(name):
+    # A 200-char tail searched by an unanchored "\\s*" regex per unit is linear
+    # overall but cost ~100 ms at 100k (10x prose); the ratio is load-proof.
+    dehyphen.preload()
+    shape, prose = SHAPES[name](100_000), SHAPES["wrapped_prose"](100_000)
+    for _ in range(3):
+        ratio = _best(shape, None) / max(_best(prose, None), 0.001)
+        if ratio < 3:
+            return
+    pytest.fail(f"{name}: {ratio:.1f}x the cost of wrapped prose")
+
+
+def test_line_heavy_input_is_chunked_into_normal_sized_chunks():
+    cs = chunk(normalize("1\n" * 50_000))
+    assert all("\n" not in c.text for c in cs) and len(cs) < 1000      # merged, not 50k tiny chunks

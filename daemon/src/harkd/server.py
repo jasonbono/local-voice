@@ -12,6 +12,11 @@ Stream layout for POST /speak:
     HKM1 {"type":"start","sr":24000,"voice":...,"chunks":[{"i","text"}...]}
     repeat: HKM1 {"type":"chunk","i","samples"}  then  HKA1 <pcm>
     HKM1 {"type":"end"}
+
+Request body: {"text", "voice"?, "speed"?, "source"?, "via"?}. `source` is
+the bundle id of the app the selection came from and `via` how it was read
+("ax" or "clipboard"); both are optional, so older apps keep working, and
+unknown fields are ignored, so older daemons accept newer apps.
 """
 
 from __future__ import annotations
@@ -24,6 +29,7 @@ import logging
 import struct
 import threading
 import time
+from contextlib import asynccontextmanager
 from typing import AsyncIterator, Optional
 
 import numpy as np
@@ -32,7 +38,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import chunker, textnorm
+from . import chunker, dehyphen, textnorm
 from .engine import DEFAULT_VOICE, SAMPLE_RATE, VOICE_IDS, VOICES, Engine
 
 log = logging.getLogger("harkd")
@@ -42,7 +48,16 @@ MAGIC_AUDIO = b"HKA1"
 
 MAX_TEXT_CHARS = 100_000
 
-app = FastAPI(title="harkd", docs_url=None, redoc_url=None)
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    # The dehyphenation lexicon takes ~0.1 s to load: do it before serving,
+    # off the event loop, so no request pays for it.
+    await asyncio.get_running_loop().run_in_executor(None, dehyphen.preload)
+    yield
+
+
+app = FastAPI(title="harkd", docs_url=None, redoc_url=None, lifespan=_lifespan)
 
 _engine: Optional[Engine] = None
 _engine_error: Optional[str] = None
@@ -74,6 +89,11 @@ class SpeakRequest(BaseModel):
     text: str = Field(min_length=1, max_length=MAX_TEXT_CHARS)
     voice: str = DEFAULT_VOICE
     speed: float = Field(default=1.0, ge=0.5, le=2.0)
+    # Bundle id of the source app: a tie-breaker for ambiguous line breaks
+    # (Notes never hard-wraps, Preview always does; see lines.source_prior).
+    source: str | None = Field(default=None, max_length=256)
+    # How the app read the selection ("ax" / "clipboard"); informational.
+    via: str | None = Field(default=None, max_length=16)
 
 
 @app.get("/health")
@@ -106,7 +126,8 @@ def _validate(req: SpeakRequest) -> list[chunker.Chunk]:
         raise HTTPException(status_code=503, detail=detail)
     if req.voice not in VOICE_IDS:
         raise HTTPException(status_code=400, detail=f"unknown voice '{req.voice}'")
-    text = textnorm.normalize(req.text)
+    log.debug("normalizing %d chars from %s via %s", len(req.text), req.source, req.via)
+    text = textnorm.normalize(req.text, req.source)
     chunks = chunker.chunk(text)
     if not chunks:
         raise HTTPException(status_code=400, detail="nothing speakable in text")
