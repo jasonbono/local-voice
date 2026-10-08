@@ -51,13 +51,22 @@ MIN_TAIL = 40           # a sentence shorter than this merges into a neighbor
 HARD_CHUNK_MAX = 500    # no chunk may exceed this — bounds per-chunk synthesis
                         # time so streaming clients always see steady frames
 
-SENTENCE_PAUSE_MS = 90
-PARAGRAPH_PAUSE_MS = 300
-CLAUSE_PAUSE_MS = 40    # after a split at , ; : or a dash
+# Silence appended after a chunk. The engine keeps a short natural margin
+# around each chunk's speech (engine.TRIM_TAIL_MS + TRIM_LEAD_MS of the next
+# chunk, ~150 ms of near-silence), so a seam's audible gap is that plus the
+# pause. Targets are the gaps Kokoro itself leaves inside a chunk: ~0.3–0.6 s
+# at a sentence end.
+SENTENCE_PAUSE_MS = 250     # seam ≈ 0.4 s
+PARAGRAPH_PAUSE_MS = 650    # seam ≈ 0.8 s
+CLAUSE_PAUSE_MS = 40        # seam ≈ 0.2 s, after a split at , ; : or a dash
 
 # Clause punctuation followed by whitespace — the next-best seam after a
 # sentence end. Not before a digit: "March 3rd, 2026" is one unit.
 _CLAUSE_BREAK = re.compile(r"(?:[,;:–—]|\s[–—-])\s++(?!\d)")
+
+# How a piece of text ends, for pause_after().
+_ENDS_SENTENCE = re.compile(r"[.!?…][\"')\]”’]*$")
+_ENDS_CLAUSE = re.compile(r"[,;:–—-]$")
 
 _WORD = re.compile(r"\S+")
 
@@ -85,6 +94,17 @@ _BINDS_FORWARD = {
 class Chunk:
     text: str
     pause_ms: int  # silence to append after this chunk
+
+
+def pause_after(text: str) -> int:
+    """Seam pause after `text`, judged by its final punctuation alone — for
+    seams the chunker didn't choose (the engine's own segment splits)."""
+    text = text.rstrip()
+    if _ENDS_SENTENCE.search(text):
+        return SENTENCE_PAUSE_MS
+    if _ENDS_CLAUSE.search(text):
+        return CLAUSE_PAUSE_MS
+    return 0
 
 
 def _guards_boundary(tail: str, next_char: str) -> bool:

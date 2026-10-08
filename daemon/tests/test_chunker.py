@@ -12,6 +12,7 @@ from harkd.chunker import (
     RAMP,
     SENTENCE_PAUSE_MS,
     chunk,
+    pause_after,
     split_sentences,
 )
 from harkd.textnorm import normalize
@@ -201,3 +202,17 @@ def test_apple_notes_rct_example_exact_chunks(raw, source):
     # Before: "RCT design To cut down on latency," ... "each analysis day 1:" | "RR ..." (heading
     # and label lines glued into the prose).
     assert [(c.text, c.pause_ms) for c in chunk(normalize(raw, source))] == NOTES_CHUNKS
+
+
+def test_pause_after_reads_final_punctuation():
+    for text in ["It rained.", "Did it rain?", "Stop!", "And then…", 'He said "go."',
+                 "(It rained.)", "It rained.  "]:
+        assert pause_after(text) == SENTENCE_PAUSE_MS, text
+    for text in ["however,", "as follows:", "first; ", "and then —"]:
+        assert pause_after(text) == CLAUSE_PAUSE_MS, text
+    for text in ["and then", "the year 2026", ""]:
+        assert pause_after(text) == 0, text
+
+
+def test_pause_ordering():
+    assert 0 < CLAUSE_PAUSE_MS < SENTENCE_PAUSE_MS < PARAGRAPH_PAUSE_MS
