@@ -48,13 +48,17 @@ final class SpeechClient: NSObject, URLSessionDataDelegate {
     }
 
     /// Call exactly once, immediately after init.
-    func start(text: String, voice: String, baseURL: URL) {
+    func start(text: String, voice: String, source: SelectionSource?, baseURL: URL) {
         var req = URLRequest(url: baseURL.appendingPathComponent("speak"))
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.httpBody = try? JSONSerialization.data(withJSONObject: [
-            "text": text, "voice": voice,
-        ])
+        var body: [String: Any] = ["text": text, "voice": voice]
+        // Optional line-break prior; daemons that predate it ignore the keys.
+        if let source {
+            body["via"] = source.via.rawValue
+            if let bundleID = source.bundleID { body["source"] = bundleID }
+        }
+        req.httpBody = try? JSONSerialization.data(withJSONObject: body)
         let t = session.dataTask(with: req)
         task = t
         t.resume()

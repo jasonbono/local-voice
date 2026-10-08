@@ -38,7 +38,7 @@ final class SpeechController {
     private var progressTimer: Timer?
     private var toastWorkItem: DispatchWorkItem?
     /// Utterance queued while the engine is still warming up.
-    private var queuedText: String?
+    private var queued: (text: String, source: SelectionSource?)?
 
     var onSpeakingChanged: ((Bool) -> Void)?
 
@@ -61,19 +61,21 @@ final class SpeechController {
     }
 
     func speakSelection() {
-        SelectionGrabber.grab { [weak self] text in
+        SelectionGrabber.grab { [weak self] selection in
             guard let self else { return }
-            guard let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            guard let selection,
+                  !selection.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 self.showToast(SelectionGrabber.isTrusted
                     ? "No text selected"
                     : "Grant Accessibility access in Setup Guide")
                 return
             }
-            self.speak(text: text)
+            self.speak(text: selection.text, source: selection.source)
         }
     }
 
-    func speak(text: String) {
+    /// `source` is where the text came from; nil for Hark's own phrases.
+    func speak(text: String, source: SelectionSource?) {
         stopInternals()
         model.voiceName = Voices.displayName(for: Prefs.voiceId)
         model.sentence = ""
@@ -86,17 +88,17 @@ final class SpeechController {
 
         switch daemon.status {
         case .ready:
-            startStream(text: text)
+            startStream(text: text, source: source)
         case .failed(let message):
-            queuedText = nil
+            queued = nil
             showToast(message)
             onSpeakingChanged?(false)
         case .notInstalled:
-            queuedText = nil
+            queued = nil
             showToast("Voice engine not installed — see Setup Guide")
             onSpeakingChanged?(false)
         default:
-            queuedText = text
+            queued = (text, source)
             model.sentence = "Warming up the voice engine…"
         }
     }
@@ -105,18 +107,18 @@ final class SpeechController {
     func daemonStatusChanged(_ status: DaemonManager.Status) {
         switch status {
         case .ready:
-            if let text = queuedText {
-                queuedText = nil
-                startStream(text: text)
+            if let utterance = queued {
+                queued = nil
+                startStream(text: utterance.text, source: utterance.source)
             }
         case .failed(let message):
-            if queuedText != nil || model.phase == .connecting {
+            if queued != nil || model.phase == .connecting {
                 stopInternals()
                 showToast(message)
                 onSpeakingChanged?(false)
             }
         case .notInstalled:
-            if queuedText != nil || model.phase == .connecting {
+            if queued != nil || model.phase == .connecting {
                 stopInternals()
                 showToast("Voice engine not installed — see Setup Guide")
                 onSpeakingChanged?(false)
@@ -128,7 +130,7 @@ final class SpeechController {
 
     func previewVoice(_ voiceId: String) {
         Prefs.voiceId = voiceId
-        speak(text: Voices.previewLine(for: voiceId))
+        speak(text: Voices.previewLine(for: voiceId), source: nil)
     }
 
     func stop() {
@@ -183,7 +185,7 @@ final class SpeechController {
 
     // MARK: - Streaming
 
-    private func startStream(text: String) {
+    private func startStream(text: String, source: SelectionSource?) {
         let c = SpeechClient()
         client = c
 
@@ -233,7 +235,7 @@ final class SpeechController {
             self.onSpeakingChanged?(false)
         }
 
-        c.start(text: text, voice: Prefs.voiceId, baseURL: daemon.baseURL)
+        c.start(text: text, voice: Prefs.voiceId, source: source, baseURL: daemon.baseURL)
     }
 
     private func wireHUD() {
@@ -302,7 +304,7 @@ final class SpeechController {
     }
 
     private func stopInternals() {
-        queuedText = nil
+        queued = nil
         client?.cancelAndDetach()
         client = nil
         player.stop()

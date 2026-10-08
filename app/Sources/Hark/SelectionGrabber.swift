@@ -2,6 +2,21 @@ import AppKit
 import ApplicationServices
 import Carbon.HIToolbox
 
+/// A grabbed selection plus where it came from.
+struct GrabbedSelection {
+    let text: String
+    let source: SelectionSource
+}
+
+/// Where a selection came from. The daemon uses the app as a prior on which
+/// line breaks are structural (Notes: every break is; Preview: they're wraps).
+/// Hark's own phrases (voice previews) carry none.
+struct SelectionSource {
+    enum Via: String { case ax, clipboard }
+    let bundleID: String?   // nil when the app can't be identified, or is Hark
+    let via: Via
+}
+
 /// Grabs the currently selected text from whatever app is frontmost.
 ///
 /// Strategy 1: the Accessibility API (`kAXSelectedTextAttribute` on the
@@ -24,33 +39,39 @@ enum SelectionGrabber {
     }
 
     /// Completion fires on the main queue with the selection, or nil.
-    static func grab(completion: @escaping (String?) -> Void) {
+    static func grab(completion: @escaping (GrabbedSelection?) -> Void) {
         dispatchPrecondition(condition: .onQueue(.main))
         guard !isGrabbing else {
             completion(nil)
             return
         }
-        if let text = grabViaAX(), !text.isEmpty {
-            NSLog("Hark: grab via AX ok (%d chars)", text.count)
-            completion(text)
+        if let selection = grabViaAX() {
+            NSLog("Hark: grab via AX ok (%d chars, %@)",
+                  selection.text.count, selection.source.bundleID ?? "unknown app")
+            completion(selection)
             return
         }
         NSLog("Hark: AX grab empty — trying clipboard fallback")
+        // ⌘C goes to the active app, so that's the source. Read it before
+        // the synthetic copy, while it's certainly still the one in front.
+        let source = SelectionSource(
+            bundleID: bundleID(of: NSWorkspace.shared.frontmostApplication), via: .clipboard)
         isGrabbing = true
         grabViaClipboard { text in
             isGrabbing = false
             if let text {
-                NSLog("Hark: grab via clipboard ok (%d chars)", text.count)
+                NSLog("Hark: grab via clipboard ok (%d chars, %@)",
+                      text.count, source.bundleID ?? "unknown app")
             } else {
                 NSLog("Hark: clipboard fallback empty — nothing to speak")
             }
-            completion(text)
+            completion(text.map { GrabbedSelection(text: $0, source: source) })
         }
     }
 
     // MARK: - Accessibility
 
-    private static func grabViaAX() -> String? {
+    private static func grabViaAX() -> GrabbedSelection? {
         let system = AXUIElementCreateSystemWide()
         // Don't let a hung frontmost app block us for the ~6 s default.
         // NB: a timeout on the system-wide element is process-GLOBAL, so
@@ -67,12 +88,50 @@ enum SelectionGrabber {
         AXUIElementSetMessagingTimeout(element, 0.5)
 
         var selectedRef: CFTypeRef?
-        if AXUIElementCopyAttributeValue(
+        guard AXUIElementCopyAttributeValue(
             element, kAXSelectedTextAttribute as CFString, &selectedRef) == .success,
-            let text = selectedRef as? String, !text.isEmpty {
-            return text
+            let text = selectedRef as? String, !text.isEmpty
+        else { return nil }
+        // Local lookup — no message to the target app.
+        var pid: pid_t = 0
+        let bundleID = AXUIElementGetPid(element, &pid) == .success ? owningAppBundleID(pid: pid) : nil
+        return GrabbedSelection(text: text, source: SelectionSource(bundleID: bundleID, via: .ax))
+    }
+
+    // MARK: - Source app
+
+    /// Bundle id of the app the user sees for `pid`. The focused element can
+    /// belong to a helper whose own id means nothing to the daemon.
+    private static func owningAppBundleID(pid: pid_t) -> String? {
+        guard pid != ProcessInfo.processInfo.processIdentifier else { return nil }
+        let app = NSRunningApplication(processIdentifier: pid)
+        // Regular apps are themselves, even when shipped inside another
+        // (Xcode's Simulator).
+        if let app, app.activationPolicy == .regular { return app.bundleIdentifier }
+        // Helpers — Chromium/Electron renderers (not registered apps at all),
+        // app extensions, an app's XPC services — belong to the outermost
+        // .app around them. A system service with none (WebKit's WebContent)
+        // serves the focused app, which is frontmost.
+        let path = app?.bundleURL?.path ?? executablePath(pid: pid)
+        let parts = path.map { ($0 as NSString).pathComponents } ?? []
+        if let outer = parts.firstIndex(where: { $0.hasSuffix(".app") }) {
+            let owner = URL(fileURLWithPath: NSString.path(withComponents: Array(parts[...outer])))
+            return Bundle(url: owner)?.bundleIdentifier
         }
-        return nil
+        return bundleID(of: NSWorkspace.shared.frontmostApplication)
+    }
+
+    private static func executablePath(pid: pid_t) -> String? {
+        var buffer = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))  // PROC_PIDPATHINFO_MAXSIZE
+        guard proc_pidpath(pid, &buffer, UInt32(buffer.count)) > 0 else { return nil }
+        return String(cString: buffer)
+    }
+
+    /// Hark's own windows (the onboarding "Try it" paragraph) get no prior.
+    private static func bundleID(of app: NSRunningApplication?) -> String? {
+        guard let app, app.processIdentifier != ProcessInfo.processInfo.processIdentifier
+        else { return nil }
+        return app.bundleIdentifier
     }
 
     // MARK: - Clipboard fallback
