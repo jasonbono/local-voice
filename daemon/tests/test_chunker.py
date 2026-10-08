@@ -7,6 +7,7 @@ from harkd.chunker import (
     RAMP,
     SENTENCE_PAUSE_MS,
     chunk,
+    pause_after,
     split_sentences,
 )
 
@@ -136,3 +137,17 @@ def test_giant_token_is_cut():
     chunks = chunk("x" * 5000)
     assert "".join(c.text for c in chunks) == "x" * 5000
     assert all(len(c.text) <= HARD_CHUNK_MAX for c in chunks)
+
+
+def test_pause_after_reads_final_punctuation():
+    for text in ["It rained.", "Did it rain?", "Stop!", "And then…", 'He said "go."',
+                 "(It rained.)", "It rained.  "]:
+        assert pause_after(text) == SENTENCE_PAUSE_MS, text
+    for text in ["however,", "as follows:", "first; ", "and then —"]:
+        assert pause_after(text) == CLAUSE_PAUSE_MS, text
+    for text in ["and then", "the year 2026", ""]:
+        assert pause_after(text) == 0, text
+
+
+def test_pause_ordering():
+    assert 0 < CLAUSE_PAUSE_MS < SENTENCE_PAUSE_MS < PARAGRAPH_PAUSE_MS
