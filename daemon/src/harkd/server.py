@@ -10,8 +10,11 @@ is synthesized:
 
 Stream layout for POST /speak:
     HKM1 {"type":"start","sr":24000,"voice":...,"chunks":[{"i","text"}...]}
-    repeat: HKM1 {"type":"chunk","i","samples"}  then  HKA1 <pcm>
-    HKM1 {"type":"end"}
+    per chunk: HKM1 {"type":"chunk","i","samples"}  then one or more HKA1 <pcm>
+    HKM1 {"type":"end","samples"}
+
+A chunk is a sentence or a few short ones; its audio arrives in pieces as
+it is decoded (the first one fast), and "samples" counts the first piece.
 
 Request body: {"text", "voice"?, "speed"?, "source"?, "via"?}. `source` is
 the bundle id of the app the selection came from and `via` how it was read
@@ -29,8 +32,8 @@ import logging
 import struct
 import threading
 import time
-from contextlib import asynccontextmanager
-from typing import AsyncIterator, Optional
+from contextlib import asynccontextmanager, contextmanager
+from typing import AsyncIterator, Iterator, Optional
 
 import numpy as np
 import uvicorn
@@ -62,6 +65,14 @@ app = FastAPI(title="harkd", docs_url=None, redoc_url=None, lifespan=_lifespan)
 _engine: Optional[Engine] = None
 _engine_error: Optional[str] = None
 _started = time.time()
+_last_request = time.monotonic()   # start or end of the latest request
+_active = 0                         # requests synthesizing right now
+
+# Each voice's decoder prior (engine.PRIOR_TEXT) takes ~2.5 s to record,
+# then lives on disk; until then a voice's openers do without. After
+# startup the missing ones for the curated voices are recorded in short
+# steps while nobody is listening.
+PRIOR_IDLE_S = 10.0
 
 
 def _load_engine(repo: Optional[str]) -> None:
@@ -75,6 +86,30 @@ def _load_engine(repo: Optional[str]) -> None:
     except Exception as exc:  # pragma: no cover - startup failure path
         _engine_error = f"{type(exc).__name__}: {exc}"
         log.exception("engine failed to load")
+        return
+    _record_priors(engine)
+
+
+def _record_priors(engine: Engine) -> None:
+    """Record missing voice priors one short step at a time, only while no
+    request has run for PRIOR_IDLE_S (runs on the engine-loading thread). A
+    request that lands mid-step waits for that step alone (~0.5 s)."""
+    if not engine.windowed:
+        return
+    for v in VOICES:
+        if engine.has_prior(v["id"]):
+            continue
+        steps, done = engine.prior_steps(v["id"]), object()
+        while True:
+            while _active or time.monotonic() - _last_request < PRIOR_IDLE_S:
+                time.sleep(1.0)
+            with engine.lock:
+                try:
+                    if next(steps, done) is done:
+                        break
+                except Exception:
+                    log.exception("could not record the %s prior", v["id"])
+                    return
 
 
 def _frame(magic: bytes, payload: bytes) -> bytes:
@@ -141,11 +176,14 @@ async def speak(req: SpeakRequest) -> StreamingResponse:
     engine = _engine
     assert engine is not None
 
-    def synth(c: chunker.Chunk) -> np.ndarray:
-        with engine.lock:
-            return engine.synth_locked(c.text, req.voice, req.speed, c.pause_ms)
+    pieces = engine.pieces(chunks, req.voice, req.speed)
 
     async def stream() -> AsyncIterator[bytes]:
+        with _busy():
+            async for frame in frames():
+                yield frame
+
+    async def frames() -> AsyncIterator[bytes]:
         t0 = time.time()
         yield _meta(
             {
@@ -156,11 +194,16 @@ async def speak(req: SpeakRequest) -> StreamingResponse:
             }
         )
         total_samples = 0
+        current = -1
         try:
-            for i, c in enumerate(chunks):
-                pcm = await loop.run_in_executor(None, synth, c)
+            while (item := await loop.run_in_executor(None, _step, engine, pieces)) is not None:
+                i, pcm = item
+                if i != current:
+                    current = i
+                    yield _meta({"type": "chunk", "i": i, "samples": len(pcm)})
+                elif not len(pcm):
+                    continue
                 total_samples += len(pcm)
-                yield _meta({"type": "chunk", "i": i, "samples": len(pcm)})
                 yield _frame(MAGIC_AUDIO, pcm.tobytes())
         except asyncio.CancelledError:
             raise
@@ -187,23 +230,45 @@ async def wav(req: SpeakRequest, request: Request) -> Response:
     engine = _engine
     assert engine is not None
 
-    def synth(c: chunker.Chunk) -> np.ndarray:
-        with engine.lock:
-            return engine.synth_locked(c.text, req.voice, req.speed, c.pause_ms)
-
-    # One executor job per chunk: the engine lock is released between chunks
+    # One executor job per window: the engine lock is released between them
     # (so /speak isn't starved) and a disconnect stops further synthesis.
+    pieces = engine.pieces(chunks, req.voice, req.speed)
     parts: list[np.ndarray] = []
-    for c in chunks:
-        if await request.is_disconnected():
-            raise HTTPException(status_code=499, detail="client disconnected")
-        parts.append(await loop.run_in_executor(None, synth, c))
+    with _busy():
+        while True:
+            if await request.is_disconnected():
+                raise HTTPException(status_code=499, detail="client disconnected")
+            item = await loop.run_in_executor(None, _step, engine, pieces)
+            if item is None:
+                break
+            parts.append(item[1])
 
     import soundfile as sf
 
     buf = io.BytesIO()
     sf.write(buf, np.concatenate(parts), SAMPLE_RATE, format="WAV")
     return Response(content=buf.getvalue(), media_type="audio/wav")
+
+
+@contextmanager
+def _busy() -> Iterator[None]:
+    """Mark a request as synthesizing (event-loop thread only), so background
+    prior recording waits for a quiet spell."""
+    global _active, _last_request
+    _active += 1
+    _last_request = time.monotonic()
+    try:
+        yield
+    finally:
+        _active -= 1
+        _last_request = time.monotonic()
+
+
+def _step(engine: Engine, pieces: Iterator[tuple[int, np.ndarray]]):
+    """Advance a pieces() stream by one unit of model work, under the engine
+    lock — blocking, so call it via run_in_executor."""
+    with engine.lock:
+        return next(pieces, None)
 
 
 def main() -> None:

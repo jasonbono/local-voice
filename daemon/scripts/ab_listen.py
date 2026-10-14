@@ -1,7 +1,7 @@
 """Manual A/B listening for text-normalization changes.
 
 Renders each sample twice through Hark's exact synthesis path
-(normalize -> chunk -> Engine.synth_locked per chunk, with the chunk pauses):
+(normalize -> chunk -> Engine.pieces, with the chunk pauses):
 
   before  textnorm + chunker as of a git ref (default: main), loaded from
           `git show` into a temporary package, so the working tree is untouched
@@ -124,6 +124,7 @@ def main() -> None:
 
             from harkd.engine import SAMPLE_RATE, Engine
             engine = Engine()
+            engine.warmup()      # self-checks the windowed decoder
 
         md = [f"# Hark A/B: `{args.base}` (before) vs working tree (after)\n"]
         for name, (text, src, label) in inputs.items():
@@ -141,7 +142,7 @@ def main() -> None:
                 for voice in args.voices.split(","):
                     mx.random.seed(0)
                     with engine.lock:
-                        parts = [engine.synth_locked(c.text, voice, 1.0, c.pause_ms) for c in chunks]
+                        parts = [pcm for _, pcm in engine.pieces(chunks, voice, 1.0)]
                     path = args.outdir / f"{name}__{voice}__{tag}.wav"
                     sf.write(path, np.concatenate(parts), SAMPLE_RATE)
                     print(path)
