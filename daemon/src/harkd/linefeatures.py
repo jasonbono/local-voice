@@ -23,7 +23,7 @@ from __future__ import annotations
 import re
 import unicodedata
 
-from . import punct
+from . import keys, punct
 
 # Separator kinds (lines.split_lines): plain newline; manual line break
 # (Shift-Return: \x0b, U+2028); paragraph separator (U+2029, \x0c, blank line).
@@ -197,7 +197,8 @@ class Line:
         mlen = 0
         if c0 in "#*0123456789" and s[1:2] in ("\ufe0f", "\u20e3"):
             kind, mlen = self._symbol(s)      # keycap "1\ufe0f\u20e3 item"
-        elif s[1:2] == "\t" and (c0 in "o§" or (c0 not in _MARKER_START and not c0.isalnum() and c0 not in "|\"'([")):
+        elif s[1:2] == "\t" and (c0 in "o§" or (c0 not in _MARKER_START and not c0.isalnum() and c0 not in "|\"'(["
+                                                and c0 not in keys.GLYPHS)):
             kind, mlen = "glyph", 1           # Word's level-2/3 bullets: "o\t", "§\t", any symbol + tab
         elif (c0 == "-" or c0 == "=") and s[1:3] == "> ":
             kind, mlen = "sym", 2             # "-> item", "=> item"
@@ -301,7 +302,10 @@ class Line:
     @staticmethod
     def _symbol(s: str):
         """A symbol / emoji cluster + space at the line start: a candidate
-        bullet ("sym"), a list marker only when 2+ lines carry one."""
+        bullet ("sym"), a list marker only when 2+ lines carry one. Key
+        glyphs are words ("⌘ C  Copy"), not bullets."""
+        if s[0] in keys.GLYPHS:
+            return None, 0
         i, n = 0, min(len(s), 8)
         while i < n and (s[i] in _EMOJI_TAIL or s[i] == "\u200d" or (i == 0 and s[i] in "#*0123456789")
                          or unicodedata.category(s[i]) == "So"):

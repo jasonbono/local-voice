@@ -13,8 +13,9 @@ cloud, no per-character billing. Your text never leaves your machine.
 - **Everywhere** — works in Safari, Mail, PDFs, Slack, VS Code, anything.
   Native Accessibility capture with an invisible clipboard fallback for
   Electron holdouts.
-- **Considerate** — reads markdown, URLs, emails, and bullet lists the way a
-  human would, not the way a terminal would.
+- **Considerate** — reads markdown, URLs, emails, bullet lists, shortcuts
+  (⌘⇧Y) and menu paths (Settings → Keyboard) the way a human would, not the
+  way a terminal would.
 
 ## How it works
 

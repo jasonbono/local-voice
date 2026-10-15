@@ -13,12 +13,13 @@ Third-party excerpts the reviewers used (man pages, CPython and Homebrew
 comments and commits) are replaced by self-written text of the same shape.
 """
 
+import random
 import re
 
 import pytest
 from linebreak_helpers import extra_boundaries, units
 
-from harkd import punct
+from harkd import keys, punct
 from harkd.chunker import chunk
 from harkd.textnorm import normalize
 
@@ -364,3 +365,76 @@ def test_mp17_c1_controls_never_reach_chunks():
         for c in chunk(normalize(raw)):
             assert not re.search("[\x80-\x9f]", c.text), (raw, c.text)
     assert not punct.strip_controls("a\x9d").count("\x9d")
+
+
+# ===================================================================== KEY team
+# Keyboard and UI symbols (keys.py): the attacks are punctuation that may or
+# may not be the key, code that looks like an arrow, and glyph soup.
+# (id, raw, expected unit lines)
+KEY_FIXED = [
+    ("KEY-1 period key inside a sentence adds no boundary", "Press ⌘. to stop it and go on.",
+     ["Press Command Period to stop it and go on."]),
+    ("KEY-1 sentence-final period after a glyph stays a sentence end", "Neither is ⌘. Both are taken.",
+     ["Neither is Command. Both are taken."]),
+    ("KEY-2 clause comma after a modifier", "Hold ⌘, then click each file.", ["Hold Command, then click each file."]),
+    ("KEY-2 a list of modifiers", "Any of ⌘, ⌥, or ⇧ works.", ["Any of Command, Option, or Shift works."]),
+    ("KEY-2 the comma key before 'to'", "Press ⌘, to open Settings.", ["Press Command Comma to open Settings."]),
+    ("KEY-3 bracket and quotes around a glyph", "[⌘] and '⌥' and “⇧”", ["[Command] and 'Option' and \"Shift\""]),
+    ("KEY-4 code arrows are not connectors", "ptr->next, x-->y, a=>b and i<-j",
+     ["ptr->next, x-->y, a=>b and i<-j"]),
+    ("KEY-4 a one-line '-> item' is unchanged", "-> next", ["-> next"]),
+    ("KEY-5 a hyphenated modifier word", "⌥-modified keys", ["Option modified keys"]),
+    ("KEY-6 shortcut lines are not a bullet list", "⌥⎋ Read aloud\n⌘⇧Y Stop\n⌘Q Quit",
+     ["Option Escape Read aloud.", "Command Shift Y Stop.", "Command Q Quit"]),
+    ("KEY-7 decorative arrows at line ends keep every line terminated", "Next →\nPrev ←\nMore ↑",
+     ["Next.", "Prev.", "More up"]),
+    ("KEY-8 the Apple logo alone on a line", "Menus\n\uf8ff\nFile", ["Menus.", "Apple.", "File"]),
+    ("KEY-9 wide spaces around an arrow", "a \t   →   \t b", ["a to b"]),
+    ("KEY-10 a chain broken by a sentence end", "Open Settings → General. Then about → version.",
+     ["Open Settings, then General. Then about to version."]),
+    ("KEY-11 a chord in markdown emphasis", "Press **⌘⇧Y** to stop.", ["Press Command Shift Y to stop."]),
+]
+
+KEY_ACCEPTED = [
+    ("KEY-12 sentence-final period key", "Toggle hidden files with ⌘⇧.",
+     ["Toggle hidden files with Command Shift Period."],
+     "'⌘⇧.' at a sentence end is the key or the period; reading it as the period loses a key, the other way "
+     "reads 'Period' after every glyph that ends a sentence ('as ⌘.')"),
+    ("KEY-13 suspended hyphen after a glyph", "⌘- and ⌥-modified keys", ["Command and Option modified keys"],
+     "'⌘-' before a space is the Minus key ('zoom out with ⌘-'), far more common than a suspended hyphen"),
+    ("KEY-6 comma key before a capitalized label", "⌘, Settings", ["Command Comma Settings"],
+     "a comma then a capital is a clause comma in prose ('Hold ⌘, Shift and Option'); label-first menu lines "
+     "('Settings… ⌘,') are read right"),
+    ("KEY-14 a capitalized conversion target", "JSON → YAML", ["JSON to YAML"],
+     "a capitalized target reads as a menu label ('Settings → Keyboard'); 'JSON, then YAML' still makes sense"),
+]
+
+
+@pytest.mark.parametrize("name,raw,expected", KEY_FIXED, ids=[c[0] for c in KEY_FIXED])
+def test_key_fixed(name, raw, expected):
+    assert units(raw) == expected
+
+
+@pytest.mark.parametrize("name,raw,expected,reason", KEY_ACCEPTED, ids=[c[0] for c in KEY_ACCEPTED])
+def test_key_accepted(name, raw, expected, reason):
+    if units(raw) != expected:
+        pytest.xfail(reason)
+    pytest.fail("accepted failure now passes - move it to KEY_FIXED: " + name)
+
+
+_KEY_SOUP = ["⌘", "⌥", "⇧", "⌃", "⎋", "⏎", "↩", "⌫", "⇥", "\uf8ff", "←", "→", "↑", "↓", "⇒", "➡", "\ufe0f", "\ufe0e",
+             "+", "-", "/", ",", ".", "[", "]", "`", "'", "(", ")", " ", " ", "  ", "\t", " + ", " / ", "->", " -> ",
+             "a", "C", "1", "Space", "click", "press", "Option", "the", "key", "\n", "\n\n", "- ", "→ ", "|"]
+_SPOKEN = set(keys.GLYPHS) | set(keys.ARROWS) | set(keys.CONNECTORS)
+
+
+def test_glyph_soup_is_fully_spoken_and_keeps_the_contract():
+    rng = random.Random(7)
+    for _ in range(3000):
+        raw = "".join(rng.choice(_KEY_SOUP) for _ in range(rng.randint(1, 30)))
+        out = normalize(raw)
+        assert not _SPOKEN.intersection(out), (raw, out)
+        assert "  " not in out and "\n\n\n" not in out and out == out.strip(), (raw, out)
+        ls = out.split("\n")
+        assert all(punct.ends_terminal(ln) for ln, nxt in zip(ls, ls[1:]) if ln and nxt), (raw, out)
+        assert "".join("".join(c.text for c in chunk(out)).split()) == "".join(out.split()), (raw, out)
