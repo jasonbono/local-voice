@@ -210,7 +210,7 @@ MP_FIXED = [
      "Key differences\nLatency: Kokoro starts speaking in about 300 ms on an M4\nQuality: Neural voices sound far "
      "more natural than the system voices\nPrivacy: Everything runs locally and nothing leaves the machine",
      "com.google.Chrome",
-     ["Key differences.", "Latency: Kokoro starts speaking in about 300 ms on an M4.",
+     ["Key differences.", "Latency: Kokoro starts speaking in about 300 milliseconds on an M4.",
       "Quality: Neural voices sound far more natural than the system voices.",
       "Privacy: Everything runs locally and nothing leaves the machine"]),
     ("MP-3 titled 2-item list", "Requirements\nmacOS 14 or later on any Apple silicon Mac\nAccessibility "
@@ -289,10 +289,10 @@ MP_FIXED = [
      ["*/5 * * * * /usr/local/bin/backup.sh"]),
     ("MP-14 '>' meaning greater-than", "Requirements for the role\n> 5 years of experience with Swift and AppKit\n"
      "> 2 years shipping audio or speech products", None,
-     ["Requirements for the role.", "> 5 years of experience with Swift and AppKit.",
-      "> 2 years shipping audio or speech products"]),
-    ("MP-14 one-line '>5 years' unchanged", ">5 years of experience required", None,
-     [">5 years of experience required"]),
+     ["Requirements for the role.", "more than 5 years of experience with Swift and AppKit.",
+      "more than 2 years shipping audio or speech products"]),
+    ("MP-14 one-line '>5 years' is not a quote", ">5 years of experience required", None,
+     ["more than 5 years of experience required"]),
     ("MP-15 initials are not letter markers", "Team\nJ. Smith, engineering lead\nK. Lee, design lead\n"
      "M. Garcia, product manager", None,
      ["Team.", "J. Smith, engineering lead.", "K. Lee, design lead.", "M. Garcia, product manager"]),
@@ -434,6 +434,86 @@ def test_glyph_soup_is_fully_spoken_and_keeps_the_contract():
         raw = "".join(rng.choice(_KEY_SOUP) for _ in range(rng.randint(1, 30)))
         out = normalize(raw)
         assert not _SPOKEN.intersection(out), (raw, out)
+        assert "  " not in out and "\n\n\n" not in out and out == out.strip(), (raw, out)
+        ls = out.split("\n")
+        assert all(punct.ends_terminal(ln) for ln, nxt in zip(ls, ls[1:]) if ln and nxt), (raw, out)
+        assert "".join("".join(c.text for c in chunk(out)).split()) == "".join(out.split()), (raw, out)
+
+
+# ===================================================================== UNIT team
+# Signs and units around numbers (units.py) and chords in words (keys.py):
+# the attacks are a sign that is code, a plural that looks like seconds, a
+# modifier word that is English, and a key that is the line's punctuation.
+# (id, raw, expected unit lines)
+UNIT_FIXED = [
+    ("UNIT-1 a tilde in a path or glued to a word", "Run cd ~/Library, then PROGRA~1 or x~2.",
+     ["Run cd ~/Library, then PROGRA~1 or x~2."]),
+    ("UNIT-2 comparisons in code", "if a<b and x>5 or i<-j then ptr->next", ["if a<b and x>5 or i<-j then ptr->next"]),
+    ("UNIT-3 hyphens that are not minus signs", "UTC-5, 2023-10-15, Kokoro-82M, x-1 and COVID-19",
+     ["UTC-5, 2023-10-15, Kokoro-82M, x-1 and COVID-19"]),
+    ("UNIT-3 a spaced dash before a number", "It went up - 3 s faster.", ["It went up - 3 seconds faster."]),
+    ("UNIT-4 plurals of numbers", "In the 1990s, in her 30s, 1s and 0s, lots of 429s.",
+     ["In the 1990s, in her 30s, 1s and 0s, lots of 429s."]),
+    ("UNIT-5 a unit at a line end", "Latency: 494 ms\nThroughput: 30 tok/s",
+     ["Latency: 494 milliseconds.", "Throughput: 30 tokens per second"]),
+    ("UNIT-6 '>' at a line start is a comparison", "> 5 years of experience\n> 2 years shipping audio",
+     ["more than 5 years of experience.", "more than 2 years shipping audio"]),
+    ("UNIT-7 a unit in markdown emphasis", "**Latency:** ~494ms (was ~2s)",
+     ["Latency: about 494 milliseconds (was about 2 seconds)"]),
+    ("CHORD-1 hyphenated words with a modifier word", "control-flow, command-line, opt-in, meta-analysis, win-win",
+     ["control-flow, command-line, opt-in, meta-analysis, win-win"]),
+    ("CHORD-2 a line-final comma key", "Settings: Cmd+,\nQuit: Cmd+Q", ["Settings: Command Comma.", "Quit: Command Q"]),
+    ("CHORD-3 a line-final period key keeps the line a sentence", "Stop: Cmd+.\nQuit: Cmd+Q",
+     ["Stop: Command Period.", "Quit: Command Q"]),
+    ("CHORD-4 a spaced plus before the line's period is the Plus key", "Zoom in with Cmd +.\nThen reset it.",
+     ["Zoom in with Command +.", "Then reset it."]),
+    ("CHORD-5 a clause comma after a modifier word", "Hold Cmd, then click each file.",
+     ["Hold Command, then click each file."]),
+    ("CHORD-6 numbered steps with chords", "1. Hold Cmd+Opt+Esc\n2. Pick the app\n3. Click Force Quit",
+     ["Hold Command Option Escape.", "Pick the app.", "Click Force Quit."]),
+]
+
+UNIT_ACCEPTED = [
+    ("UNIT-8 a round number of seconds glued to 's'", "Set a 30s timeout.", ["Set a 30-second timeout."],
+     "'30s' is a decade or an age as often ('the 80s', 'in her 30s'); a sign, a decimal or '=' marks seconds "
+     "('~30s', '1.5s', 'timeout=30s')"),
+    ("UNIT-9 an abbreviated unit used as an adjective", "It is a 5 min read.", ["It is a 5-minute read."],
+     "'5 min' before a noun is an adjective; telling it from '5 min left' needs a tagger ('5-min' is read right)"),
+    ("UNIT-10 a command-line flag", "Run kill -9 on it.", ["Run kill dash 9 on it."],
+     "'-9' after a command word is a negative number elsewhere ('set the gain to -9'); misaki dropped it before, "
+     "'minus 9' at least keeps it"),
+    ("UNIT-11 a heart", "I <3 Hark", ["I love Hark"],
+     "'<3' is a heart or 'less than 3'; in text read aloud '<' before a number is a comparison far more often"),
+]
+
+
+@pytest.mark.parametrize("name,raw,expected", UNIT_FIXED, ids=[c[0] for c in UNIT_FIXED])
+def test_unit_fixed(name, raw, expected):
+    assert units(raw) == expected
+
+
+@pytest.mark.parametrize("name,raw,expected,reason", UNIT_ACCEPTED, ids=[c[0] for c in UNIT_ACCEPTED])
+def test_unit_accepted(name, raw, expected, reason):
+    if units(raw) != expected:
+        pytest.xfail(reason)
+    pytest.fail("accepted failure now passes - move it to UNIT_FIXED: " + name)
+
+
+_UNIT_SOUP = ["~", "≈", "<", ">", "-", "–", "$", "=", "(", ")", "/", "+", ",", ".", ";", " ", " ", "\t", "\n", "\n\n",
+              "1", "0", "2", "30", "0.5", "1,000", "s", "ms", "µs", "GB", "kHz", "dB", "min", "h", "m", "tok", "it",
+              "month", "Cmd", "Ctrl", "Shift", "Opt", "Win", "Esc", "P", "Click", "Page Up", "`", "**", "- ", "> ",
+              "the", "and", "complement", "x"]
+_LEFT_UNIT = re.compile(r"(?<![\w.,])\d++(?:[.,]\d++)*+ ?(?:ms|µs|GB|kHz|dB)(?![\w])")
+
+
+def test_unit_soup_is_fully_spoken_and_keeps_the_contract():
+    rng = random.Random(11)
+    for _ in range(3000):
+        raw = "".join(rng.choice(_UNIT_SOUP) for _ in range(rng.randint(1, 30)))
+        out = normalize(raw)
+        assert not _LEFT_UNIT.search(out), (raw, out)                   # every unit after a number is said
+        assert not re.search(r"(?<![^\s(\[{\"'])~ ?\d", out), (raw, out)  # every "~" before a number is said
+        assert not re.search(r"(?<![\w+/-])Cmd(?![\w])", out), (raw, out)
         assert "  " not in out and "\n\n\n" not in out and out == out.strip(), (raw, out)
         ls = out.split("\n")
         assert all(punct.ends_terminal(ln) for ln, nxt in zip(ls, ls[1:]) if ln and nxt), (raw, out)

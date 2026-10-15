@@ -108,8 +108,8 @@ def terminate(s: str) -> str:
     c = core_end(s)
     if c and c in SENTENCE_END:
         return s
-    if s[-1] in ",;" and len(s) > 1 and s[-2] in keys.MODIFIERS:
-        return s + "."      # "⌘," at a line end: the comma is the key
+    if s[-1] in ",;" and len(s) > 1 and (s[-2] in keys.MODIFIERS or keys.ends_in_open_chord(s[:-1])):
+        return s + "."      # "⌘," or "Cmd+," at a line end: the comma is the key
     if s[-1] in ":;,":
         body = s[:-1].rstrip()
         if body and body[-1] not in ":;,":

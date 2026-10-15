@@ -103,6 +103,40 @@ SHAPES = {
     "arrow_keys": lambda n: rep("↑↓←→", n),
     "trend_arrows": lambda n: rep("↑1", n),
     "ascii_arrows": lambda n: rep(" -> a", n),
+    # signs and units around numbers (units.py)
+    "tilde_run": lambda n: "~" * n,
+    "tilde_numbers": lambda n: rep("~1", n),
+    "tilde_spaced_numbers": lambda n: rep("~ 1", n),
+    "sign_space_run": lambda n: "~" + " " * (n - 2) + "1",
+    "minus_run": lambda n: "-" * (n - 1) + "1",
+    "minus_numbers": lambda n: rep(" -1", n),
+    "less_than_run": lambda n: "<" * (n - 1) + "1",
+    "digit_run_then_unit": lambda n: "1" * (n - 2) + " s",
+    "comma_number_then_unit": lambda n: rep("1,", n - 2) + " s",
+    "dot_number_then_unit": lambda n: rep("1.", n - 1) + "s",
+    "range_chain": lambda n: rep("1-", n - 3) + "2 s",
+    "en_dash_range_chain": lambda n: rep("1–", n - 3) + "2 s",
+    "glued_units": lambda n: rep("1ms", n),
+    "spaced_units": lambda n: rep("1 ms ", n),
+    "glued_seconds_plurals": lambda n: rep("1s and 0s ", n),
+    "unit_rates": lambda n: rep("1 GB/s ", n),
+    "word_rates": lambda n: rep("1 tok/s ", n),
+    "slash_chain_after_a_number": lambda n: "1 " + rep("ab/", n - 2),
+    "long_word_then_rate": lambda n: "1 " + "a" * (n - 4) + "/s",
+    "hour_run": lambda n: rep("1h", n),
+    "duration_parts": lambda n: rep("1h1m1s ", n),
+    # chords in words (keys.py)
+    "word_chord_joiners": lambda n: rep("Cmd+", n),
+    "word_chord_spaced_joiners": lambda n: rep("Cmd + ", n),
+    "word_chord_hyphens": lambda n: rep("Ctrl-", n),
+    "word_chord_slashes": lambda n: rep("Cmd/", n),
+    "word_chord_alternatives": lambda n: rep("Cmd+Shift+P / ", n),
+    "word_chord_key_list": lambda n: "Cmd+" + rep("a/", n - 4),
+    "word_chord_space_run": lambda n: "Cmd" + " " * (n - 6) + "+ P",
+    "modifier_words": lambda n: rep("Shift ", n),
+    "modifier_words_hyphenated": lambda n: rep("shift-work ", n),
+    "key_words_alone": lambda n: rep("Cmd Esc ", n),
+    "comma_key_lines": lambda n: rep("Settings: Cmd+,\n", n),
 }
 SOURCED = {  # shapes whose expensive path needs a source hint
     "running_heads": (lambda n: rep("the procedure should\nChapter 3. Field Methods 2\nconsult the appendix ", n),
@@ -167,7 +201,9 @@ def test_linear_paths_with_a_large_constant_cost_about_what_prose_costs(name):
     pytest.fail(f"{name}: {ratio:.1f}x the cost of wrapped prose")
 
 
-@pytest.mark.parametrize("name", ["arrow_chain", "punct_keys", "glyph_code_spans", "glyph_cells", "glyph_aliases"])
+@pytest.mark.parametrize("name", ["arrow_chain", "punct_keys", "glyph_code_spans", "glyph_cells", "glyph_aliases",
+                                  "glued_units", "spaced_units", "word_rates", "word_chord_alternatives",
+                                  "key_words_alone", "comma_key_lines"])
 def test_symbol_passes_cost_about_what_their_output_costs(name):
     # A glyph becomes a word ("⌘" -> "Command"), so the text downstream grows
     # up to 15x; compared with prose as long as the output, a per-symbol
@@ -185,6 +221,16 @@ def test_symbol_passes_cost_about_what_their_output_costs(name):
 def test_symbol_dense_text_stays_inside_budget():
     dehyphen.preload()
     s = rep("Press ⌘⇧Y or `⌘,` (⌥⎋ → Hotkey), then System Settings → Keyboard: 816 → 494 ms ↑12%.\n", 100_000)
+    t = _best(s, None, k=2)
+    if t >= 0.4:
+        t = min(t, _best(s, None))               # one retry: a load spike, or real
+    assert t < 0.4, t
+
+
+def test_number_dense_text_stays_inside_budget():
+    dehyphen.preload()
+    s = rep("Latency ~2 s -> ~0.5 s, 494ms p50 (<100 ms), 16GB at 400 GB/s, -3 dB, 2-3 s; press Cmd+Shift+P "
+            "or Ctrl+`, Cmd+,\n", 100_000)
     t = _best(s, None, k=2)
     if t >= 0.4:
         t = min(t, _best(s, None))               # one retry: a load spike, or real

@@ -124,12 +124,19 @@ _TRAIL_CITATION = re.compile(r"(?<!\s)\s*+(?:\[\d{1,3}\]|\[citation needed\])+\Z
 _TERM_ON_END = frozenset(("glyph", "dash", "dashnum", "num", "tabnum", "check", "alpha", "edash", "field"))
 
 
+def _cell_text(c: str) -> str:
+    # a cell that is one shortcut is read whole, like a code span: "| Settings | ⌘, |"
+    if c[0] in keys.SHORTCUT_START and (said := keys.shortcut(c)):
+        return said
+    if c[-1] in ",;" and keys.ends_in_open_chord(c[:-1]):
+        return c                        # "| Settings | Cmd+, |": the comma is the key
+    return c.strip('"').rstrip(",;:") or c
+
+
 def _unit_text(x: Line) -> str:
     """Text of a line that starts a unit: marker stripped, table cells joined."""
     if x.cells:
-        # a cell that is one shortcut is read whole, like a code span: "| Settings | ⌘, |"
-        return ", ".join((c[0] in keys.SHORTCUT_START and keys.shortcut(c)) or c.strip('"').rstrip(",;:") or c
-                         for c in x.cells)
+        return ", ".join(_cell_text(c) for c in x.cells)
     if x.code:
         return x.s
     return x.content if x.kind else x.s

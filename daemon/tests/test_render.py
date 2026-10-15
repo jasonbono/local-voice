@@ -115,7 +115,7 @@ def test_heading_starts_its_paragraph():
 
 
 def test_blank_separated_title_attaches_forward_onto_body_text():
-    assert normalize("Key findings\n\nSea levels rose by 4 mm.") == "Key findings.\nSea levels rose by 4 mm."
+    assert normalize("Key findings\n\nSea levels rose by 4 mm.") == "Key findings.\nSea levels rose by 4 millimeters."
 
 
 def test_short_one_line_paragraphs_keep_their_pauses():

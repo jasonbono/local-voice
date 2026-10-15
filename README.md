@@ -14,8 +14,8 @@ cloud, no per-character billing. Your text never leaves your machine.
   Native Accessibility capture with an invisible clipboard fallback for
   Electron holdouts.
 - **Considerate** — reads markdown, URLs, emails, bullet lists, shortcuts
-  (⌘⇧Y) and menu paths (Settings → Keyboard) the way a human would, not the
-  way a terminal would.
+  (⌘⇧Y, Cmd+Shift+P), menu paths (Settings → Keyboard) and numbers with
+  units (~2 s, 494 ms) the way a human would, not the way a terminal would.
 
 ## How it works
 

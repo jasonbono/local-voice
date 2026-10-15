@@ -29,12 +29,15 @@ PALETTE = ["word", "Word", "the", "and", "a", "I", "Dr.", "Mr.", "U.S.", "12.", 
            "Owners:", "24aa0af", "12:30", "/**", "*/", "//", "…", "...", "&", "\U0001f600", "\x00", "\x1f", "\x7f",
            "\x92", "\x9d", "\u200f", "−", "Chapter 3. Field Methods 2",
            "The quick brown fox jumps over the lazy dog and", "consult the appendix where the model is described",
-           "⌘", "⌥⎋", "⌘⇧Y", "⌘,", "`⌘.`", "⌘+", " → ", "←", "↑↓", " -> ", "\uf8ff", "Option (⌥)", "↩\ufe0e"]
+           "⌘", "⌥⎋", "⌘⇧Y", "⌘,", "`⌘.`", "⌘+", " → ", "←", "↑↓", " -> ", "\uf8ff", "Option (⌥)", "↩\ufe0e",
+           "~2 s", "494ms", "<5%", "-3 dB", "2-3 s", "GB/s", "1s", "30s", "Cmd+Shift+P", "Ctrl-C", "Cmd+,", "Cmd+.",
+           "Cmd +"]
 WORDS = ("the model runs locally and audio starts fast Notes Pages Word heading item Review budget team Schedule "
          "interviews positions über naïve café Ελληνικά "
          "Привет שלום مرحبا "
          "日本語 \U0001f680 ✅ co\u00adoperate data-driven well-known Dr. Mr. U.S. e.g. etc. 3.14 "
-         "2024 10:42 9 (95% CL) ×/÷ «quoted» “smart” foo_bar API ⌘C ⌥⎋ ⌘, → ←/→ ↑12%").split(" ")
+         "2024 10:42 9 (95% CL) ×/÷ «quoted» “smart” foo_bar API ⌘C ⌥⎋ ⌘, → ←/→ ↑12% ~0.5 494ms -3 dB "
+         "Cmd+Shift+P Ctrl+, Esc").split(" ")
 PREFIX = ["", "", "", "", "• ", "- ", "* ", "+ ", "1. ", "12) ", "> ", ">> ", "# ", "### ", "\t•\t", "\t1\t",
           "- [ ] ", "- [x] ", "☐ ", "→ ", "– ", "— ", "   ", "\t", "| ", "\U0001f680 ", "· ",
           "(1) ", "2.1 ", "$ ", "    ", "/* ", "*/ ", "```", "~~~ ", "    # ", " * ", "// ", "o\t", "§\t",
@@ -124,7 +127,7 @@ UNCHANGED = [
     ("1.1 Background", "1.1 Background"), ("--flag", "--flag"), ("$ ls -la", "$ ls -la"),
     ("24aa0af msg", "24aa0af msg"), ("x\u00ady", "xy"), ("\u200bzero", "zero"), ("a + b =", "a + b ="),
     ("U.S.A.", "U.S.A."), ("#tag", "#tag"), ("a) alpha", "a) alpha"), ("(ii) roman", "(ii) roman"),
-    ("A. Smith", "A. Smith"), ("*/5 * * * *", "*/5 * * * *"), ("> 5 years", "> 5 years"), ("1 - a", "1 - a"),
+    ("A. Smith", "A. Smith"), ("*/5 * * * *", "*/5 * * * *"), ("1 - a", "1 - a"),
     ("#1 a", "#1 a"), ("\U0001f680 Launch", "\U0001f680 Launch"), ("-> next", "-> next"),
     ("9:30 Keynote", "9:30 Keynote"), ("28 June 1919", "28 June 1919"),
     ("https://user:tok@host.com/p, ok", "host.com, ok"), ("www.example.com/a/b.", "example.com."),
@@ -167,6 +170,10 @@ FIXED = [
     ("Press ⌘⇧Y.", "Press Command Shift Y.", "key glyphs read as words"),
     ("Settings → Keyboard", "Settings, then Keyboard", "arrows read as connectors"),
     ("Next →", "Next", "decorative arrows dropped"),
+    ("> 5 years", "more than 5 years", "signs before a number read as words"),
+    ("~2 s", "about 2 seconds", "signs before a number read as words"),
+    ("494 ms", "494 milliseconds", "units after a number read as words"),
+    ("Cmd+Shift+P", "Command Shift P", "chords in words read as key names"),
 ]
 
 
