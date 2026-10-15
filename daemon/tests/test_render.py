@@ -22,6 +22,11 @@ from harkd.textnorm import normalize
     ("Done.", "Done."),
     ("Done...", "Done..."),
     ("late -", "late."),                              # a trailing spaced dash
+    ("Zoom out: Cmd -", "Zoom out: Cmd -."),          # ...unless a chord makes it the Minus key
+    ("Zoom out: ⌘ -", "Zoom out: ⌘ -."),
+    ("Zoom out: Cmd + -", "Zoom out: Cmd + -."),
+    ("a paradigm shift -", "a paradigm shift."),      # a modifier that is a word is no chord
+    ("Zoom out: Cmd –", "Zoom out: Cmd."),            # the key is "-", not a dash
     ("***", "***"),                                   # pure symbols: nothing to terminate
     ("", ""),
 ])

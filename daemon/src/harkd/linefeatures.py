@@ -54,6 +54,9 @@ _NUMDASH = re.compile(r"(\d{1,3}) [-–—](?=[ \t])")      # "1 - Collect ...":
 _TABNUM = re.compile(r"(\d{1,3})[.)]?(?=\t)")
 _ALPHA = re.compile(r"\(?(?:[a-zA-Z]|[ivx]{2,5}|[IVX]{2,5})[.)](?=[ \t])")
 _HASHNUM = re.compile(r"#(\d{1,3})(?=[ \t])")           # "#1 Collect ...": needs a sibling
+# An en dash glued to a number is a minus ("–5 °C", "–$5"), as "-5" is no
+# "- " bullet: units.py reads it.
+_EN_MINUS = re.compile(r"–[$€£¥]?\.?\d")
 # A fence line is only the fence and an info word: "```cmd``` in a
 # terminal" and "~~~ tildes in a chat" are text.
 _FENCE = re.compile(r"(?:`{3,}|~{3,})[ \t]*+[\w+.#-]*+[ \t]*+\Z")
@@ -365,6 +368,8 @@ class Line:
                 return "head", n
             return None, 0
         if c0 in "–—":
+            if _EN_MINUS.match(s):
+                return None, 0
             return "edash", 1
         if c0.isdigit() or c0 == "(":
             m = _TABNUM.match(s)

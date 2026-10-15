@@ -116,6 +116,8 @@ def terminate(s: str) -> str:
             return body + "."
         return (body.rstrip(":;, ") + ".") if body.rstrip(":;, ") else s
     if s[-1] in "-–—" and len(s) > 1 and s[-2] == " ":
+        if s[-1] == "-" and keys.ends_in_minus_key(s):
+            return s + "."      # "Zoom out: Cmd -": the hyphen is the Minus key
         body = s.rstrip("-–— ")
         return body + "." if body else s
     if not any(ch.isalnum() or ch in keys.GLYPHS for ch in s):

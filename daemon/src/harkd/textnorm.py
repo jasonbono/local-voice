@@ -97,6 +97,14 @@ _MD_IMAGE = re.compile(r"!\[([^\[\]\n]*+)\]\([^)\[\]\n]*+\)")
 # survive, and unclosed markers can't trigger quadratic backtracking).
 _MD_STAR_EMPHASIS = re.compile(r"(?<![\w*])(\*{1,3})(?!\s)([^*\n]+?)(?<!\s)\1(?![\w*])")
 _MD_UNDER_EMPHASIS = re.compile(r"(?<![\w_])(_{1,3})(?!\s)([^_\n]+?)(?<!\s)\1(?![\w_])")
+# GFM strikethrough, the same way: "~~deleted~~" -> "deleted" (misaki said
+# "tilde tilde"). The struck text is read, not dropped: the user selected it,
+# screen readers read it, and a joke or a correction needs both words ("I
+# ~~hate~~ love it", "~~Tuesday~~ Wednesday"), and a false match loses only
+# tildes, never words (JS's "~~a + ~~b" has no pair at word edges). The body
+# stops at the first "~", so a run of "~" or of "~~a" is scanned once; a
+# single "~" is "about" ("~2 s"), not Slack's strikethrough.
+_MD_STRIKE = re.compile(r"(?<![\w~])~~(?![\s~])([^~\n]++)(?<!\s)~~(?![\w~])")
 # Inline code delimited by any backtick run ("``x``", Slack's "```cmd```").
 # The lookbehind starts a match only at the start of a run, so a long run of
 # backticks stays linear.
@@ -196,6 +204,8 @@ def normalize(text: str, source: str | None = None) -> str:
         text = _MD_STAR_EMPHASIS.sub(r"\2", text)
     if "_" in text:
         text = _MD_UNDER_EMPHASIS.sub(r"\2", text)
+    if "~~" in text:
+        text = _MD_STRIKE.sub(r"\1", text)
     sym = keys.present(text)
     if "`" in text:
         # a span that is one shortcut ("`⌘,`") reads its punctuation as the key
@@ -212,8 +222,11 @@ def normalize(text: str, source: str | None = None) -> str:
     if "www." in text.lower():
         text = _BARE_WWW.sub(_url_repl, text)
 
-    # Key glyphs and arrows read as words: "⌘⇧Y" -> "Command Shift Y",
-    # "Settings → Keyboard" -> "Settings, then Keyboard" (keys.py).
+    # A line-final spaced Minus key is glued to its chord first ("Zoom out:
+    # Cmd -" -> "Cmd+-"; punct.terminate kept it). Key glyphs and arrows read
+    # as words: "⌘⇧Y" -> "Command Shift Y", "Settings → Keyboard" ->
+    # "Settings, then Keyboard" (keys.py).
+    text = keys.minus_keys(text)
     if sym:
         text = keys.verbalize(text)
     # Chords in words ("Cmd+Shift+P" -> "Command Shift P"), then signs and

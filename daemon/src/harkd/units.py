@@ -19,9 +19,10 @@ dee bee"). normalize() hands them over as words:
 * compound durations: "1m30s" -> "1 minute 30 seconds".
 * a sign before a number: "~" -> "about", "≈" glued to it -> "about" (a
   spaced "x ≈ 2" is misaki's "approximately"), "<" -> "less than", ">" ->
-  "more than" ("greater than" between operands), "-" -> "minus". Only at
-  the start of a token: "~/path", "x~2", "a<b", "UTC-5" and "2023-10" keep
-  their signs.
+  "more than" ("greater than" between operands), "-" -> "minus", and an en
+  dash used as one ("–5 °C", "(–3 dB)"). Only at the start of a token:
+  "~/path", "x~2", "a<b", "UTC-5", "2023-10" and "10–20" keep their signs,
+  and so does "10 –20" (a range).
 
 verbalize() runs after line structure and after keys.verbalize() ("816 →
 494 ms" is "816 to 494 ms" by then). Linear time: every pattern starts only
@@ -104,13 +105,17 @@ def _tail(named: bool) -> str:
 _RANGE = rf"(?:-|[ \t]?–[ \t]?){_NUM}"
 # A sign starts a token: start of text, a space, or an opening bracket or
 # quote before it. "-" must touch the number ("- 3" is a dash); "~", "≈",
-# "<" and ">" may have one space ("x ~ 2", "p < 0.05").
+# "<" and ">" may have one space ("x ~ 2", "p < 0.05"). An en dash is a
+# minus the same way ("–5 °C", "(–3 dB)": typeset text often uses one),
+# except after a number or "%" ("10 –20" and "5% –10%" are ranges); "10–20"
+# is no token start and "a – b" doesn't touch.
 _OPENERS = "\\s(\\[{\"'“‘«"
 # (The leading lookahead rejects most positions with one class test before
 # the branches and their lookbehinds are tried: 40% faster on prose.)
 _UNIT_RE = re.compile(
-    rf"(?=[~≈<>\d.-])"
-    rf"(?:(?<![^{_OPENERS}])(?:(?P<sign>[~≈<>])(?P<sp>[ \t]?)|(?P<minus>-))(?P<cur>[$€£¥]?)(?=\.?\d)"
+    rf"(?=[~≈<>\d.–-])"
+    rf"(?:(?<![^{_OPENERS}])(?:(?P<sign>[~≈<>])(?P<sp>[ \t]?)|(?P<minus>-|(?<![\d%][ \t])–))"
+    rf"(?P<cur>[$€£¥]?)(?=\.?\d)"
     rf"|(?<![\w.,]))"
     rf"(?P<num>{_NUM})(?:(?:-|[ \t]?–[ \t]?)(?P<num2>{_NUM}))?"
     rf"(?(sign)|(?(minus)|(?=(?:{_RANGE})?{_tail(False)})))"
