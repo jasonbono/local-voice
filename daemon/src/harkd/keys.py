@@ -23,7 +23,9 @@ Shift P" (misaki spells "C M D plus Shift plus P"), "Ctrl-Alt-Del" ->
 "Command Comma". A chord needs a joiner ("+", or "-" before a modifier or a
 key name: "control-flow" is not a chord), and "Win" is a modifier only
 capitalized ("win-win"). Outside a chord only the abbreviations misaki
-misreads are expanded: "Cmd", "Esc", "PgUp", "PgDn".
+misreads are expanded: "Cmd", "Esc", "PgUp", "PgDn". A spaced "-" that ends
+a line after a modifier is the Minus key ("Zoom out: Cmd -", "⌘ -"):
+minus_keys() glues it to the chord.
 
 verbalize() runs after line structure: a line-initial "→ " is a bullet
 there, and a line of glyphs ("⌥⎋") is a unit with words in it (GLYPHS,
@@ -319,6 +321,84 @@ def ends_in_open_chord(s: str) -> bool:
     so punctuation after it is the key (punct.terminate). Bounded: only the
     last 48 characters are looked at."""
     return s.rstrip(" \t").endswith("+") and _WOPEN.search(s, max(0, len(s) - 48)) is not None
+
+
+# A spaced "-" at a line end after a modifier is the Minus key: "Zoom out:
+# Cmd -", "⌘ -", "Cmd + -". Before it: a modifier glyph, an open chord
+# ("Cmd +"), or one of these: a lone modifier that is no English word ("Cmd",
+# "Ctrl"; "Opt" and "Alt" capitalized: "users opt -" is a dash), or two or
+# more modifiers in any spelling ("Command+Shift -", "Cmd/Ctrl -"). "another
+# option -" and "a paradigm shift -" are dashes, and so is a spaced "-"
+# inside a line ("Hold Cmd - then click").
+_MINUS_LONE = frozenset(("cmd", "ctrl", "ctl"))           # any case
+_MINUS_LONE_CAP = frozenset(("Opt", "OPT", "Alt", "ALT"))
+_MINUS_CHORD = re.compile(rf"(?<![\w+/-])(?i:{_WMOD}(?:(?:{_PLUS}|[/-]){_WMOD})++)\Z")
+_LAST_WORD = re.compile(r"[A-Za-z]{1,8}\Z")
+_LINE_MINUS = re.compile("-(?=[.\"')\\]”’»]*+(?:\n|\\Z))")
+_MINUS_LOOK = 48
+
+
+def _minus_chord(s: str, i: int) -> tuple[int, str] | None:
+    """If the "-" at `i` is the Minus key of a chord before it: (start, glue),
+    where s[start:i + 1] (the spaces, any "+", the "-") becomes glue: "-"
+    after a glyph, "+-" after a word. Bounded: at most _MINUS_LOOK back."""
+    if i == 0 or s[i - 1] not in " \t":
+        return None
+    lo = max(0, i - _MINUS_LOOK)
+    j = i
+    while j > lo and s[j - 1] in " \t":
+        j -= 1
+    plus = j > lo and s[j - 1] == "+"
+    k = j - 1 if plus else j
+    while plus and k > lo and s[k - 1] in " \t":
+        k -= 1
+    g = k - 1 if k > lo and s[k - 1] in _SELECTORS else k
+    if g > lo and s[g - 1] in MODIFIERS:
+        return k, "-"                   # "⌘ -" -> "⌘-", "⌘ + -" -> "⌘-"
+    w = _LAST_WORD.search(s, max(0, k - 8), k)
+    if w is None or w.group().lower() not in WORD_MODIFIERS:
+        return None                     # (most dashes stop here)
+    a, word = w.start(), w.group()
+    before = s[a - 1] if a else ""
+    if before and (before.isalnum() or before == "_"):
+        return None                     # "xCmd -"
+    if before and before in "+/-":
+        # the last of several modifiers ("Cmd+Shift -", "Cmd/Ctrl + -"): find the chord's start
+        if plus:
+            hit = _WOPEN.search(s, max(0, j - _MINUS_LOOK), j)      # as ends_in_open_chord
+        else:
+            hit = _MINUS_CHORD.search(s, max(0, k - _MINUS_LOOK), k)
+    elif plus:
+        hit = _WOPEN.match(s, a, j)                                 # "Shift + -"
+    else:
+        hit = word.lower() in _MINUS_LONE or word in _MINUS_LONE_CAP
+    return (k, "+-") if hit else None   # "Cmd -" -> "Cmd+-"
+
+
+def ends_in_minus_key(s: str) -> bool:
+    """True if `s` ends in a spaced "-" that is the Minus key ("Zoom out: Cmd
+    -"), not a trailing dash (punct.terminate)."""
+    return s[-1:] == "-" and _minus_chord(s, len(s) - 1) is not None
+
+
+def minus_keys(text: str) -> str:
+    """Glue a line-final Minus key to its chord ("Cmd -" -> "Cmd+-", "⌘ -" ->
+    "⌘-"), so verbalize() and word_chords() read "Command Minus" (misaki
+    drops a lone "-")."""
+    if "-" not in text:
+        return text
+    out: list[str] = []
+    last = 0
+    for m in _LINE_MINUS.finditer(text):
+        hit = _minus_chord(text, m.start())
+        if hit:
+            out.append(text[last:hit[0]])
+            out.append(hit[1])
+            last = m.end()
+    if not out:
+        return text
+    out.append(text[last:])
+    return "".join(out)
 
 
 def words_present(text: str) -> bool:

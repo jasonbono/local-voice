@@ -441,9 +441,10 @@ def test_glyph_soup_is_fully_spoken_and_keeps_the_contract():
 
 
 # ===================================================================== UNIT team
-# Signs and units around numbers (units.py) and chords in words (keys.py):
-# the attacks are a sign that is code, a plural that looks like seconds, a
-# modifier word that is English, and a key that is the line's punctuation.
+# Signs and units around numbers (units.py), chords in words (keys.py) and
+# strikethrough (textnorm.py): the attacks are a sign that is code or a
+# range, a plural that looks like seconds, a modifier word that is English, a
+# key that is the line's punctuation, and tildes that strike nothing.
 # (id, raw, expected unit lines)
 UNIT_FIXED = [
     ("UNIT-1 a tilde in a path or glued to a word", "Run cd ~/Library, then PROGRA~1 or x~2.",
@@ -471,6 +472,27 @@ UNIT_FIXED = [
      ["Hold Command, then click each file."]),
     ("CHORD-6 numbered steps with chords", "1. Hold Cmd+Opt+Esc\n2. Pick the app\n3. Click Force Quit",
      ["Hold Command Option Escape.", "Pick the app.", "Click Force Quit."]),
+    ("UNIT-12 an en dash used as a minus", "It was –5 °C (–3 dB) overnight.",
+     ["It was minus 5 °C (minus 3 decibels) overnight."]),
+    ("UNIT-12 an en dash minus at a line start is no dash bullet", "Low:\n–5 °C\n–3 °C",
+     ["Low.", "minus 5 °C.", "minus 3 °C"]),
+    ("UNIT-13 en dash ranges and dashes keep their sign", "Pages 10–20, 10 –20 and 5% –10%; a – 3 and – 5 more",
+     ["Pages 10–20, 10 –20 and 5% –10%; a – 3 and – 5 more"]),
+    ("UNIT-13 spaced en dash bullets before a number", "– 5 apples\n– 3 pears", ["5 apples.", "3 pears."]),
+    ("CHORD-7 a line-final spaced minus is the Minus key", "Zoom out: Cmd -\nZoom in: Cmd +",
+     ["Zoom out: Command Minus.", "Zoom in: Command +"]),
+    ("CHORD-7 after a glyph or an open chord", "Zoom out: ⌘ -\nZoom out: Ctrl + -\nReset: ⌘0",
+     ["Zoom out: Command Minus.", "Zoom out: Control Minus.", "Reset: Command 0"]),
+    ("CHORD-8 a trailing dash after a word that is a modifier only in a chord",
+     "We need a paradigm shift -\nThere is another option -\nNext, the plan.",
+     ["We need a paradigm shift.", "There is another option.", "Next, the plan."]),
+    ("STRIKE-1 struck text is read without its tildes", "The fix is ~~done~~ in review.",
+     ["The fix is done in review."]),
+    ("STRIKE-1 a correction keeps both words", "Price: ~~$50~~ $30\nDue: ~~Tuesday~~ Wednesday",
+     ["Price: $50 $30.", "Due: Tuesday Wednesday"]),
+    ("STRIKE-2 tildes that strike nothing", "a = ~~x + ~~y; x~~y~~z and ~~ not ~~ and ~2 s~",
+     ["a = ~~x + ~~y; x~~y~~z and ~~ not ~~ and about 2 seconds~"]),
+    ("STRIKE-3 an unclosed opener before a pair, as in GFM", "~~a ~~b~~", ["~~a b"]),
 ]
 
 UNIT_ACCEPTED = [
@@ -484,6 +506,24 @@ UNIT_ACCEPTED = [
      "'minus 9' at least keeps it"),
     ("UNIT-11 a heart", "I <3 Hark", ["I love Hark"],
      "'<3' is a heart or 'less than 3'; in text read aloud '<' before a number is a comparison far more often"),
+    ("UNIT-14 a sloppy range after a unit", "It takes 5 ms –10 ms.", ["It takes 5 milliseconds to 10 milliseconds."],
+     "an en dash touching only the second number is a minus after a word ('fell to –5 °C'); only a number or '%' "
+     "right before it is taken for a range ('10 –20', '5% –10%')"),
+    ("UNIT-15 a glued en dash bullet before a count", "Packing list:\n–2 shirts\n–3 pairs of socks",
+     ["Packing list.", "2 shirts.", "3 pairs of socks"],
+     "an en dash glued to a number is a minus ('–5 °C'), as '-5' is; en dash bullets have a space ('– 2 shirts' "
+     "is read as a list)"),
+    ("CHORD-9 a lone modifier word before a line-final minus", "Zoom out: Command -\nZoom in: Command +",
+     ["Zoom out: Command Minus.", "Zoom in: Command +"],
+     "'Command', 'Option', 'Shift' and 'Control' are words ('another option -'); a glyph, 'Cmd', 'Ctrl', a "
+     "capitalized 'Opt' or 'Alt', or two or more modifiers mark the key"),
+    ("CHORD-10 a spaced minus key inside a line", "Press Cmd - to zoom out.", ["Press Command Minus to zoom out."],
+     "inside a line a spaced '-' after a modifier is a dash as often ('Hold Cmd - then click'); at a line end it "
+     "has nothing to lead into"),
+    ("STRIKE-4 strikethrough inside a word", "un~~believ~~able", ["unbelievable"],
+     "edge-anchored like '*' and '_', so code ('a~~b~~c') keeps its tildes; GFM would strike inside the word"),
+    ("STRIKE-5 single-tilde strikethrough", "That was ~wrong~ right.", ["That was wrong right."],
+     "a single '~' is 'about' ('~2 s or ~5 s' would pair up as one struck span); only GFM's '~~' is stripped"),
 ]
 
 
@@ -502,7 +542,7 @@ def test_unit_accepted(name, raw, expected, reason):
 _UNIT_SOUP = ["~", "≈", "<", ">", "-", "–", "$", "=", "(", ")", "/", "+", ",", ".", ";", " ", " ", "\t", "\n", "\n\n",
               "1", "0", "2", "30", "0.5", "1,000", "s", "ms", "µs", "GB", "kHz", "dB", "min", "h", "m", "tok", "it",
               "month", "Cmd", "Ctrl", "Shift", "Opt", "Win", "Esc", "P", "Click", "Page Up", "`", "**", "- ", "> ",
-              "the", "and", "complement", "x"]
+              "the", "and", "complement", "x", "~~", " -", "⌘", "–5", "%"]
 _LEFT_UNIT = re.compile(r"(?<![\w.,])\d++(?:[.,]\d++)*+ ?(?:ms|µs|GB|kHz|dB)(?![\w])")
 
 

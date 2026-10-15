@@ -127,6 +127,24 @@ def test_inline_code_with_any_backtick_run():
     assert normalize("Run ``make`` or `c` or ```make install``` now") == "Run make or c or make install now"
 
 
+# GFM strikethrough: misaki said "tilde tilde". The struck text is read (the
+# user selected it; a correction or a joke needs both words), only the
+# delimiters go, at word edges like "*" and "_".
+@pytest.mark.parametrize("raw,out", [
+    ("This is ~~deleted~~ text.", "This is deleted text."),
+    ("I ~~hate~~ love it: ~~$50~~ $30.", "I hate love it: $50 $30."),
+    ("**~~both~~**, ~~*both*~~, (~~x~~)", "both, both, (x)"),
+    ("~~2 s~~ 3 s", "2 seconds 3 seconds"),                                 # read, then said like any text
+    ("~~a ~~b~~", "~~a b"),                                                 # the inner opener is the pair's, as in GFM
+    # not strikethrough: inside a word, spaced, unclosed, code, "about"
+    ("x~~y~~z, ~~ spaced ~~, ~~open", "x~~y~~z, ~~ spaced ~~, ~~open"),
+    ("a = ~~x + ~~y;", "a = ~~x + ~~y;"),
+    ("~2 s or ~5 s", "about 2 seconds or about 5 seconds"),
+])
+def test_strikethrough_delimiters_are_stripped(raw, out):
+    assert normalize(raw) == out
+
+
 # ---------------------------------------------------------------- soft hyphen
 @pytest.mark.parametrize("ws", ["", " ", "\t", "\xa0", "  ", "\u2009"])
 def test_line_end_soft_hyphen_survives_trailing_whitespace(ws):
@@ -342,6 +360,17 @@ def test_chord_alternatives(raw, out):
      "Action, Keys.\nSettings, Command Comma.\nStop, Command Period.\nQuit, Command Q."),
     # a clause comma after a modifier word is not a key
     ("Hold Cmd, then click.", "Hold Command, then click."),
+    # a spaced "-" at a line end after a chord is the Minus key, not a trailing dash (misaki drops it)
+    ("Zoom out: Cmd -\nZoom out: ⌘ -\nZoom out: Ctrl + -\nZoom out: Cmd+Shift -\nZoom out: Cmd/Ctrl -\n"
+     "Zoom out: Alt -\nReset: Cmd+0",
+     "Zoom out: Command Minus.\nZoom out: Command Minus.\nZoom out: Control Minus.\nZoom out: Command Shift "
+     "Minus.\nZoom out: Command or Control Minus.\nZoom out: Alt Minus.\nReset: Command 0"),
+    ("Zoom out: Cmd -", "Zoom out: Command Minus"),                         # the last line too
+    ("Zoom out (⌘ -)\nZoom in (`Cmd +`)", "Zoom out (Command Minus).\nZoom in (Command +)"),
+    ("| Zoom out | Cmd - |\n| Reset | Cmd+0 |", "Zoom out, Command Minus.\nReset, Command 0."),
+    # ...and a dash after a word that is a modifier only in a chord
+    ("A paradigm shift -\nAnother option -\nUsers opt -\nNext.", "A paradigm shift.\nAnother option.\nUsers opt."
+     "\nNext."),
 ])
 def test_chord_punctuation_keys(raw, out):
     assert normalize(raw) == out
@@ -361,6 +390,7 @@ def test_key_abbreviations_alone(raw, out):
 @pytest.mark.parametrize("raw", [
     "control-flow analysis", "a command-line tool", "opt-in", "meta-analysis", "win-win", "Command + Conquer",
     "open cmd", "cmd.exe", 'CMD ["python"]', "the ESC guidelines", "Ctrl alone is read as Control already",
+    "a paradigm shift -", "another option -", "users opt -",
 ])
 def test_words_that_are_not_chords(raw):
     assert normalize(raw) == raw
@@ -426,6 +456,14 @@ def test_ranges_rates_and_durations(raw, out):
      "less than 100 milliseconds, more than 2 seconds, (less than 1%)"),
     ("gain of -3 dB, x = -1, (-3), [-1, 1], -$5", "gain of minus 3 decibels, x = minus 1, (minus 3), [minus 1, 1], "
      "minus $5"),
+    # an en dash used as a minus (typeset text), touching the number at a token start
+    ("It was –5 °C (–3 dB), from –3 to 4, –$5, x = –.5", "It was minus 5 °C (minus 3 decibels), from minus 3 to 4, "
+     "minus $5, x = minus .5"),
+    ("–5 °C overnight.", "minus 5 °C overnight."),                          # a line-initial one is no dash bullet
+    ("The low fell to\n–5 °C overnight.", "The low fell to minus 5 °C overnight."),
+    # ...but not a range or a dash
+    ("10–20, 10 –20, 5% –10%, a – 3, UTC–5", "10–20, 10 –20, 5% –10%, a – 3, UTC–5"),
+    ("– 5 apples\n– 3 pears", "5 apples.\n3 pears."),                      # spaced: en dash bullets
     # not a sign: a path, code, a hyphen, a dash
     ("cd ~/Library, PROGRA~1, x~2, a<b, x>5, ptr->next, UTC-5, a - 3", "cd ~/Library, PROGRA~1, x~2, a<b, x>5, "
      "ptr->next, UTC-5, a - 3"),

@@ -51,6 +51,11 @@ SHAPES = {
     "backtick_run": lambda n: "`" * n + "a",
     "backtick_pairs": lambda n: rep("``a", n),
     "stars": lambda n: "*" * n,
+    "strike_opens": lambda n: rep("~~a", n),
+    "strike_spaced_opens": lambda n: rep("~~a ", n),
+    "strike_pairs": lambda n: rep("~~a~~ ", n),
+    "strike_unclosed_body": lambda n: "~~" + "a" * (n - 2),
+    "strike_space_before_closers": lambda n: rep("~~a ~~", n),
     "url_dots_then_a": lambda n: "see http://a.com/" + "." * n + "a",
     "www_dots_then_a": lambda n: "see www.a.com/" + "." * n + "a",
     "www_host_chain": lambda n: rep("www.", n - 2) + "1x",
@@ -116,6 +121,10 @@ SHAPES = {
     "dot_number_then_unit": lambda n: rep("1.", n - 1) + "s",
     "range_chain": lambda n: rep("1-", n - 3) + "2 s",
     "en_dash_range_chain": lambda n: rep("1–", n - 3) + "2 s",
+    "en_dash_run": lambda n: "–" * (n - 1) + "1",
+    "en_dash_minus_numbers": lambda n: rep(" –1", n),
+    "en_dash_after_numbers": lambda n: rep("1 –1 ", n),
+    "en_dash_minus_lines": lambda n: rep("–5 °C\n", n),
     "glued_units": lambda n: rep("1ms", n),
     "spaced_units": lambda n: rep("1 ms ", n),
     "glued_seconds_plurals": lambda n: rep("1s and 0s ", n),
@@ -137,6 +146,13 @@ SHAPES = {
     "modifier_words_hyphenated": lambda n: rep("shift-work ", n),
     "key_words_alone": lambda n: rep("Cmd Esc ", n),
     "comma_key_lines": lambda n: rep("Settings: Cmd+,\n", n),
+    "minus_key_lines": lambda n: rep("Zoom out: Cmd -\n", n),
+    "glyph_minus_key_lines": lambda n: rep("⌘ -\n", n),
+    "open_chord_minus_lines": lambda n: rep("Cmd/Ctrl + -\n", n),
+    "spaced_dash_line_ends": lambda n: rep("a -\n", n),
+    "minus_key_space_run": lambda n: "Cmd" + " " * (n - 4) + "-",
+    "minus_key_modifier_chain": lambda n: rep("Cmd+", n - 2) + " -",
+    "minus_key_closer_run": lambda n: "Cmd -" + ")" * (n - 5),
 }
 SOURCED = {  # shapes whose expensive path needs a source hint
     "running_heads": (lambda n: rep("the procedure should\nChapter 3. Field Methods 2\nconsult the appendix ", n),
@@ -203,7 +219,7 @@ def test_linear_paths_with_a_large_constant_cost_about_what_prose_costs(name):
 
 @pytest.mark.parametrize("name", ["arrow_chain", "punct_keys", "glyph_code_spans", "glyph_cells", "glyph_aliases",
                                   "glued_units", "spaced_units", "word_rates", "word_chord_alternatives",
-                                  "key_words_alone", "comma_key_lines"])
+                                  "key_words_alone", "comma_key_lines", "minus_key_lines", "glyph_minus_key_lines"])
 def test_symbol_passes_cost_about_what_their_output_costs(name):
     # A glyph becomes a word ("⌘" -> "Command"), so the text downstream grows
     # up to 15x; compared with prose as long as the output, a per-symbol
