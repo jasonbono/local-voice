@@ -17,6 +17,14 @@ mismatch" in the log). normalize() hands them over as words:
   arrow ("↑↓", "←/→") it is a key. "↑" and "↓" otherwise read "up" and
   "down" ("↑12%"). A decorative arrow ("Next →", "← Back") is dropped.
 
+Chords written in words are read the same way: "Cmd+Shift+P" -> "Command
+Shift P" (misaki spells "C M D plus Shift plus P"), "Ctrl-Alt-Del" ->
+"Control Alt Delete", "Cmd/Ctrl+K" -> "Command or Control K", "Cmd+," ->
+"Command Comma". A chord needs a joiner ("+", or "-" before a modifier or a
+key name: "control-flow" is not a chord), and "Win" is a modifier only
+capitalized ("win-win"). Outside a chord only the abbreviations misaki
+misreads are expanded: "Cmd", "Esc", "PgUp", "PgDn".
+
 verbalize() runs after line structure: a line-initial "→ " is a bullet
 there, and a line of glyphs ("⌥⎋") is a unit with words in it (GLYPHS,
 used by punct.terminate). Linear time: the patterns are possessive or start
@@ -228,6 +236,108 @@ def _chained(s: str) -> set[int]:
         if b - a <= _CHAIN_GAP and not _CHAIN_BREAK.search(s, a + 1, b):
             out.update((a, b))
     return out
+
+
+# ---------------------------------------------------------------- chords in words
+WORD_MODIFIERS = {
+    "cmd": "Command", "command": "Command", "ctrl": "Control", "ctl": "Control", "control": "Control",
+    "opt": "Option", "option": "Option", "alt": "Alt", "shift": "Shift", "fn": "Fn", "win": "Windows",
+    "super": "Super", "meta": "Meta", "hyper": "Hyper",
+}
+WORD_KEYS = {
+    "esc": "Escape", "escape": "Escape", "enter": "Enter", "return": "Return", "tab": "Tab", "space": "Space",
+    "spacebar": "Space", "backspace": "Backspace", "bksp": "Backspace", "delete": "Delete", "del": "Delete",
+    "ins": "Insert", "insert": "Insert", "home": "Home", "end": "End", "pgup": "Page Up", "pageup": "Page Up",
+    "pgdn": "Page Down", "pagedown": "Page Down", "up": "Up", "down": "Down", "left": "Left", "right": "Right",
+    "click": "click", "drag": "drag", "scroll": "scroll",
+}
+# Abbreviations misaki misreads on their own ("Cmd" -> "C M D"). Not "ESC"
+# or "CMD": an acronym, a Dockerfile instruction.
+WORD_ALONE = {"Cmd": "Command", "Esc": "Escape", "PgUp": "Page Up", "PgDn": "Page Down"}
+
+_WMOD = (r"(?:cmd|command|ctrl|ctl|control|opt|option|alt|shift|fn|super|meta|hyper|(?-i:Win|WIN))"
+         r"(?![\w])")
+_WMODS = rf"{_WMOD}(?:/{_WMOD})*+"                  # "Cmd/Ctrl"
+_WKEY = (r"(?:esc(?:ape)?|enter|return|tab|space(?:bar)?|backspace|bksp|delete|del|ins(?:ert)?|home|end"
+         r"|pg[ \t]?(?:up|dn)|page[ \t]?(?:up|down)|up|down|left|right|click|drag|scroll"
+         r"|f(?:1[0-9]|2[0-4]|[1-9])|[a-z0-9])(?![\w])")
+_PLUS = r"(?:[ \t]++\+[ \t]++|\+)"                # "Ctrl+C", "Ctrl + C" (not "Cmd +." at a line end)
+# "+" takes any key, punctuation too ("Cmd+,"), or keys in a list
+# ("Cmd+Shift+3/4"); "-" only a modifier or a named key ("Ctrl-C",
+# "Shift-click", not "control-flow").
+_WCHORD = (rf"(?:{_WMODS}(?:{_PLUS}(?:{_WMODS}|{_WKEY}(?:/{_WKEY})*+|[,./\\;'`\[\]=+-])|-(?:{_WMODS}|{_WKEY}))++"
+           rf"|{_WMOD}(?:/{_WMOD})++)")
+_WORDS = re.compile(
+    rf"(?<![\w+/-])({_WCHORD}(?:[ \t]*+/[ \t]*+{_WCHORD})*+)"
+    rf"|(?<![\w])(?-i:{'|'.join(WORD_ALONE)})(?![\w])",
+    re.IGNORECASE,
+)
+# A chord whose key is still to come: "Cmd+" at the end of "Settings: Cmd+,".
+_WOPEN = re.compile(rf"(?<![\w+/-]){_WMODS}(?:(?:{_PLUS}|-)(?:{_WMODS}|{_WKEY}))*+[ \t]*+\+[ \t]*+\Z",
+                    re.IGNORECASE)
+# The end of a line, after any closers ("Cmd+.'" ends the line's sentence).
+_LINE_END = re.compile("[\"')\\]”’»]*+(?:\n|\\Z)")
+# Walking a matched chord: a key or modifier, then a joiner, and so on.
+_WTOKEN = re.compile(rf"({_WMOD})|({_WKEY})|([,./\\;'`\[\]=+-])", re.IGNORECASE)
+_WJOIN = re.compile(rf"({_PLUS})|(-)|[ \t]*+/[ \t]*+")
+
+
+def _say_words(m: re.Match) -> str:
+    chord = m.group(1)
+    if chord is None:
+        return WORD_ALONE[m.group()]
+    out: list[str] = []
+    pos = 0
+    while pos < len(chord):
+        t = _WTOKEN.match(chord, pos)
+        if t is None:                               # (cannot happen: _WORDS matched it)
+            return m.group()
+        mod, key, punct = t.groups()
+        if mod is not None:
+            out.append(WORD_MODIFIERS[mod.lower()])
+        elif key is not None:
+            out.append(WORD_KEYS.get(key.lower().replace(" ", "").replace("\t", ""), key.upper()))  # "p" -> "P"
+        else:
+            out.append(PUNCT_KEYS[punct])           # only ever right after a "+"
+        pos = t.end()
+        j = _WJOIN.match(chord, pos)
+        if j is None:
+            break
+        if j.group(1) is None and j.group(2) is None:
+            out.append("or")                        # "Cmd/Ctrl", "Ctrl+C / Cmd+C", "3/4"
+        pos = j.end()
+    words = " ".join(out)
+    s, end = m.string, m.end()
+    if chord[-1] in ".;" and _LINE_END.match(s, end):
+        return words + "."              # "Press Cmd+.": the line still ends a sentence
+    tail = " " if end < len(s) and s[end].isalnum() and words[-1].isalnum() else ""
+    return words + tail
+
+
+def ends_in_open_chord(s: str) -> bool:
+    """True if `s` ends in a word chord waiting for its key ("Settings: Cmd+"),
+    so punctuation after it is the key (punct.terminate). Bounded: only the
+    last 48 characters are looked at."""
+    return s.rstrip(" \t").endswith("+") and _WOPEN.search(s, max(0, len(s) - 48)) is not None
+
+
+def words_present(text: str) -> bool:
+    """True if word_chords() may have anything to do: a "+", a modifier word
+    before "-" or "/", or an abbreviation read alone (C-speed substring
+    tests; a case-insensitive regex scan cost as much as the pass)."""
+    if "+" in text or any(w in text for w in WORD_ALONE):
+        return True
+    if "-" not in text and "/" not in text:
+        return False
+    low = text.lower()
+    return any(w + "-" in low or w + "/" in low for w in WORD_MODIFIERS)
+
+
+def word_chords(text: str) -> str:
+    """Keyboard chords written in words -> key names (see the module docstring)."""
+    if not words_present(text):
+        return text
+    return _WORDS.sub(_say_words, text)
 
 
 def verbalize(text: str) -> str:

@@ -430,7 +430,8 @@ def test_sometimes_final_abbreviation_ends_before_a_capital():
     ("-> first step\n-> second step", ["first step.", "second step."]),
     ("1\ufe0f\u20e3 first\n2\ufe0f\u20e3 second", ["first.", "second."]),
     ("▪\ufe0f First item here\n▪\ufe0f Second item here", ["First item here.", "Second item here."]),
-    ("> 5 years of experience\n> 2 years shipping audio", ["> 5 years of experience.", "> 2 years shipping audio"]),
+    ("> 5 years of experience\n> 2 years shipping audio",
+     ["more than 5 years of experience.", "more than 2 years shipping audio"]),
     ("> Can we meet tomorrow?\n> Sure.", ["Can we meet tomorrow?", "Sure."]),
 ])
 def test_marker_readings(raw, expected):
@@ -467,8 +468,8 @@ def test_emoji_is_not_lowercase_like():
     ("# Install deps\n# Run tests", "Install deps.\nRun tests"),
     # " * " lines at an odd indent with prose: a JSDoc body without its opener
     (" * Retries the request with exponential backoff. The delay starts at\n * 200 ms and doubles on every "
-     "attempt.", "Retries the request with exponential backoff. The delay starts at 200 ms and doubles on every "
-     "attempt."),
+     "attempt.", "Retries the request with exponential backoff. The delay starts at 200 milliseconds and doubles on "
+     "every attempt."),
     (" * Install\n * Configure", "Install.\nConfigure."),
     ("/* TODO: remove this workaround", "TODO: remove this workaround"),
     ("/**\n * Text here.\n */", "Text here."),

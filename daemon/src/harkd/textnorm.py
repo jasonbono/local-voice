@@ -3,7 +3,9 @@
 Selected text arrives messy: markdown, URLs, PDF line breaks, bullets,
 smart punctuation. Kokoro's misaki G2P handles numbers, dates, and common
 abbreviations well — our job is to clean up the *structural* noise before
-it gets there, without being clever about things misaki already does.
+it gets there, without being clever about things misaki already does. The
+exceptions are symbols it spells or drops: key glyphs and chords
+(keys.py), and signs and units around numbers (units.py).
 
 Line structure is decided first, on the raw lines (lines.py): line widths,
 markers, indentation, quote prefixes and separators are all evidence, and
@@ -18,7 +20,7 @@ from __future__ import annotations
 import re
 import unicodedata
 
-from . import keys, lines, punct
+from . import keys, lines, punct, units
 
 # Zero-width characters and bidi controls, C0 controls, and a soft hyphen
 # unless it ends a line (there it marks a hyphenated wrap, even with spaces
@@ -214,6 +216,11 @@ def normalize(text: str, source: str | None = None) -> str:
     # "Settings → Keyboard" -> "Settings, then Keyboard" (keys.py).
     if sym:
         text = keys.verbalize(text)
+    # Chords in words ("Cmd+Shift+P" -> "Command Shift P"), then signs and
+    # units around numbers ("~2 s" -> "about 2 seconds", "494 ms" -> "494
+    # milliseconds"): misaki spells or drops them (keys.py, units.py).
+    text = keys.word_chords(text)
+    text = units.verbalize(text)
 
     # Ampersand between words reads as "and".
     if "&" in text:

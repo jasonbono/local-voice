@@ -229,9 +229,9 @@ def test_a_glyph_next_to_its_own_name_is_read_once(raw, out):
     ("Settings ⇒ General ⟶ About ➜ Name", "Settings, then General, then About, then Name"),
     ("⌥⎋ → Hotkey", "Option Escape, then Hotkey"),
     # a value change, or a lowercase target: "to"
-    ("Latency 816 → 494 ms.", "Latency 816 to 494 ms."),
-    ("816→494 ms", "816 to 494 ms"),
-    ("Median first audio ~2 s -> ~0.5 s.", "Median first audio ~2 s to ~0.5 s."),
+    ("Latency 816 → 494 ms.", "Latency 816 to 494 milliseconds."),
+    ("816→494 ms", "816 to 494 milliseconds"),
+    ("Median first audio ~2 s -> ~0.5 s.", "Median first audio about 2 seconds to about 0.5 seconds."),
     ("speed 1x → 1.5x", "speed 1x to 1.5x"),
     ("Renamed old_name → new_name.", "Renamed old_name to new_name."),
     ("a → b, c → d", "a to b, c to d"),                         # a comma ends a chain
@@ -253,7 +253,7 @@ def test_arrows_between_words_are_connectors(raw, out):
     ("← → ← →", "Left Arrow or Right Arrow or Left Arrow or Right Arrow"),
     # "↑" / "↓" otherwise go up and down
     ("Revenue ↑12% and churn ↓ 3%.", "Revenue up 12% and churn down 3%."),
-    ("p50 ↓ 30 ms; p95 ↑ 12 ms", "p50 down 30 ms; p95 up 12 ms"),
+    ("p50 ↓ 30 ms; p95 ↑ 12 ms", "p50 down 30 milliseconds; p95 up 12 milliseconds"),
     ("Scroll ↑ to the top.", "Scroll up to the top."),
 ])
 def test_arrow_keys_and_trends(raw, out):
@@ -293,3 +293,159 @@ def test_key_tables_agree():
     assert set(keys.ALIASES) <= set(keys.MODIFIERS) | set(keys.KEYS)
     assert keys.GLYPHS.isdisjoint(keys.ARROWS) and keys.GLYPHS.isdisjoint(keys.CONNECTORS)
     assert not keys.present("Plain prose, with commas and one number: 42.")
+
+
+# ---------------------------------------------------------------- chords in words
+# misaki spells "Cmd" "C M D" and reads every "+" as "plus": a chord written
+# in words is read like a glyph chord.
+@pytest.mark.parametrize("raw,out", [
+    ("Press Cmd+Shift+P to open the palette.", "Press Command Shift P to open the palette."),
+    ("Ctrl+C, Ctrl + V, Ctrl-Z", "Control C, Control V, Control Z"),
+    ("Ctrl-Alt-Del", "Control Alt Delete"),
+    ("Opt+Click or Option-drag", "Option click or Option drag"),
+    ("Alt+Tab, Shift+Enter, Win+R, Fn+F5, Super+L", "Alt Tab, Shift Enter, Windows R, Fn F5, Super L"),
+    ("Ctrl+PgUp and Ctrl+Page Down", "Control Page Up and Control Page Down"),
+    ("ctrl+shift+t", "Control Shift T"),                                   # a single letter is said as a letter
+    ("Use Cmd+1 through Cmd+9.", "Use Command 1 through Command 9."),
+    ("Cmd+K Cmd+S opens the keymap.", "Command K Command S opens the keymap."),
+    ("Cmd+Shift+3/4 takes a screenshot.", "Command Shift 3 or 4 takes a screenshot."),
+    ("Press **Cmd+Shift+P**, type `Reload`.", "Press Command Shift P, type Reload."),
+    ("Open it with `Cmd+Shift+P` (`Ctrl+Shift+P` on Windows).",
+     "Open it with Command Shift P (Control Shift P on Windows)."),
+])
+def test_chords_in_words_are_read_as_key_names(raw, out):
+    assert normalize(raw) == out
+
+
+@pytest.mark.parametrize("raw,out", [
+    ("Cmd/Ctrl+K", "Command or Control K"),                                # like "⌘/⌃ K"
+    ("Ctrl+Shift+P / Cmd+Shift+P", "Control Shift P or Command Shift P"),
+    ("Hold Cmd/Ctrl and click.", "Hold Command or Control and click."),
+])
+def test_chord_alternatives(raw, out):
+    assert normalize(raw) == out
+
+
+@pytest.mark.parametrize("raw,out", [
+    # after a "+", punctuation is the key
+    ("Cmd+, opens Settings.", "Command Comma opens Settings."),
+    ("Ctrl+` toggles the terminal, Cmd+/ comments a line.", "Control Backtick toggles the terminal, Command Slash "
+     "comments a line."),
+    ("Zoom with Cmd++ and Cmd+-, indent with Cmd+].", "Zoom with Command Plus and Command Minus, indent with "
+     "Command Right Bracket."),
+    ("Press Cmd+.", "Press Command Period."),                               # the key, and still a sentence end
+    # at a line end: line structure must not take the key for the line's punctuation
+    ("Settings: Cmd+,\nStop: Cmd+.\nComment: Ctrl+Shift+;\nZoom: Cmd + Shift + ,\nQuit: Cmd+Q",
+     "Settings: Command Comma.\nStop: Command Period.\nComment: Control Shift Semicolon.\nZoom: Command Shift "
+     "Comma.\nQuit: Command Q"),
+    ("| Action | Keys |\n|---|---|\n| Settings | Cmd+, |\n| Stop | Cmd+. |\n| Quit | Cmd+Q |",
+     "Action, Keys.\nSettings, Command Comma.\nStop, Command Period.\nQuit, Command Q."),
+    # a clause comma after a modifier word is not a key
+    ("Hold Cmd, then click.", "Hold Command, then click."),
+])
+def test_chord_punctuation_keys(raw, out):
+    assert normalize(raw) == out
+
+
+@pytest.mark.parametrize("raw,out", [
+    ("Hold Cmd and click.", "Hold Command and click."),
+    ("Press Esc, or Ctrl+ESC.", "Press Escape, or Control Escape."),
+    ("PgUp and PgDn", "Page Up and Page Down"),
+    ("⌘+Shift+P and Cmd+⇧+P", "Command Shift P and Command Shift P"),       # glyphs and words mixed
+    ("Cmd (⌘)", "Command"),
+])
+def test_key_abbreviations_alone(raw, out):
+    assert normalize(raw) == out
+
+
+@pytest.mark.parametrize("raw", [
+    "control-flow analysis", "a command-line tool", "opt-in", "meta-analysis", "win-win", "Command + Conquer",
+    "open cmd", "cmd.exe", 'CMD ["python"]', "the ESC guidelines", "Ctrl alone is read as Control already",
+])
+def test_words_that_are_not_chords(raw):
+    assert normalize(raw) == raw
+
+
+# ---------------------------------------------------------------- signs and units around numbers
+# misaki has no unit table ("494 ms" -> "em ess", "3 mm" -> "m"), says
+# "tilde" through espeak, and drops "<", ">" and some negative numbers.
+@pytest.mark.parametrize("raw,out", [
+    ("It took 494 ms.", "It took 494 milliseconds."),
+    ("494ms, 30 µs, 30 μs, 30us, 12 ns", "494 milliseconds, 30 microseconds, 30 microseconds, 30 microseconds, "
+     "12 nanoseconds"),
+    ("Wait 1 s, 2 s, 5 sec, 5 min, 2 h, 3 hrs.", "Wait 1 second, 2 seconds, 5 seconds, 5 minutes, 2 hours, 3 hours."),
+    ("512 KB, 256 MB, 16GB, 2 TB, 16 GiB", "512 kilobytes, 256 megabytes, 16 gigabytes, 2 terabytes, 16 gigabytes"),
+    ("44.1 kHz, 60 Hz, 3.2 GHz", "44.1 kilohertz, 60 hertz, 3.2 GHz"),     # misaki says "gigahertz" itself
+    ("Gain of -3 dB at 60 fps.", "Gain of minus 3 decibels at 60 frames per second."),
+    ("10 Mbps, 5000 mAh, 3 mm, 2 km, 200g, 500 ml, 20 °C", "10 megabits per second, 5000 milliamp hours, "
+     "3 millimeters, 2 kilometers, 200 grams, 500 milliliters, 20 °C"),
+    ("1 ms, 1 fps, 1.0 s, 1,000 ms, .5 s", "1 millisecond, 1 frame per second, 1.0 seconds, 1,000 milliseconds, "
+     ".5 seconds"),
+    ("a 5-min walk, a 100-ms delay", "a 5-minute walk, a 100-millisecond delay"),
+])
+def test_units_after_a_number(raw, out):
+    assert normalize(raw) == out
+
+
+@pytest.mark.parametrize("raw,out", [
+    ("It took 2s, then 1.5s, then 15s.", "It took 2 seconds, then 1.5 seconds, then 15 seconds."),
+    ("~30s, <10s, wait 1s, timeout=30s", "about 30 seconds, less than 10 seconds, wait 1 second, timeout=30 seconds"),
+    # plurals: decades, ages, digits, status codes, GPUs
+    ("the 1990s, her 30s, the 80s, 1s and 0s, getting 429s, two 4090s", "the 1990s, her 30s, the 80s, 1s and 0s, "
+     "getting 429s, two 4090s"),
+    ("2s complement", "2s complement"),
+])
+def test_a_glued_s_is_seconds_only_where_it_is_not_a_plural(raw, out):
+    assert normalize(raw) == out
+
+
+@pytest.mark.parametrize("raw,out", [
+    # ranges before a unit (misaki: "two-three", "one hundred two hundred")
+    ("2-3 s, 100–200 ms, 1-2s, ~2–3 s", "2 to 3 seconds, 100 to 200 milliseconds, 1 to 2 seconds, "
+     "about 2 to 3 seconds"),
+    ("1m30s, 2h30m, 1h 30m 10s", "1 minute 30 seconds, 2 hours 30 minutes, 1 hour 30 minutes 10 seconds"),
+    # rates (misaki: "slash", or nothing)
+    ("400 GB/s, 30 tok/s, 12.3 it/s, 1.5 s/it", "400 gigabytes per second, 30 tokens per second, "
+     "12.3 iterations per second, 1.5 seconds per iteration"),
+    ("$20/month, 5 ms/frame, 24 h/day, 8 GB/GPU", "$20 per month, 5 milliseconds per frame, 24 hours per day, "
+     "8 gigabytes per GPU"),
+    # not units
+    ("2023-10-15, Kokoro-82M, 82M params, 2 m, 5 - 3, 24/7, 3/4 cup", "2023-10-15, Kokoro-82M, 82M params, 2 m, "
+     "5 - 3, 24/7, 3/4 cup"),
+])
+def test_ranges_rates_and_durations(raw, out):
+    assert normalize(raw) == out
+
+
+@pytest.mark.parametrize("raw,out", [
+    ("Median first audio ~2 s -> ~0.5 s on an M4.",
+     "Median first audio about 2 seconds to about 0.5 seconds on an M4."),
+    ("(~$5) and ~10x faster, ~ 3 days", "(about $5) and about 10x faster, about 3 days"),
+    ("≈2 s, but x ≈ 2", "about 2 seconds, but x ≈ 2"),                    # spaced: misaki's "approximately"
+    ("p < 0.05, x > 5, (a) > 0, <100 ms, >2 s, (<1%)", "p less than 0.05, x greater than 5, (a) greater than 0, "
+     "less than 100 milliseconds, more than 2 seconds, (less than 1%)"),
+    ("gain of -3 dB, x = -1, (-3), [-1, 1], -$5", "gain of minus 3 decibels, x = minus 1, (minus 3), [minus 1, 1], "
+     "minus $5"),
+    # not a sign: a path, code, a hyphen, a dash
+    ("cd ~/Library, PROGRA~1, x~2, a<b, x>5, ptr->next, UTC-5, a - 3", "cd ~/Library, PROGRA~1, x~2, a<b, x>5, "
+     "ptr->next, UTC-5, a - 3"),
+])
+def test_signs_before_a_number(raw, out):
+    assert normalize(raw) == out
+
+
+def test_a_unit_at_a_sentence_end_ends_the_sentence():
+    # "ms." was taken for the "Ms." abbreviation: no sentence boundary before "Then"
+    from harkd.chunker import split_sentences
+
+    assert split_sentences(normalize("It took 494 ms. Then it stopped.")) == ["It took 494 milliseconds.",
+                                                                               "Then it stopped."]
+
+
+def test_unit_tables_agree():
+    from harkd import keys, units
+
+    assert set(units._COUNTS) <= set(units.PER)
+    assert all(len(v) == 2 for v in units.UNITS.values())
+    assert set(keys.WORD_ALONE.values()) <= set(keys.WORD_KEYS.values()) | set(keys.WORD_MODIFIERS.values())
+    assert not units.present("No digits here.") and not keys.words_present("Plain prose, no chords.")
