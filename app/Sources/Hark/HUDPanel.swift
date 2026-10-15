@@ -15,6 +15,8 @@ final class HUDPanelController {
     /// Bumped on every show/hide so a hide animation's completion can tell
     /// whether it was superseded by a newer show().
     private var visibilityGeneration = 0
+    /// Mouse and panel positions when the current drag began.
+    private var dragStart: (mouse: NSPoint, origin: NSPoint)?
 
     init(model: SpeechModel) {
         self.model = model
@@ -28,7 +30,8 @@ final class HUDPanelController {
         panel.isOpaque = false
         panel.hasShadow = true
         panel.hidesOnDeactivate = false
-        panel.isMovableByWindowBackground = true
+        // Not isMovableByWindowBackground: SwiftUI content doesn't honor it,
+        // so HUDView's drag gesture moves the panel instead.
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.animationBehavior = .utilityWindow
 
@@ -39,7 +42,9 @@ final class HUDPanelController {
             previous: { [weak self] in self?.onPrevious?() },
             next: { [weak self] in self?.onNext?() },
             stepRate: { [weak self] delta in self?.onStepRate?(delta) },
-            resetRate: { [weak self] in self?.onResetRate?() }))
+            resetRate: { [weak self] in self?.onResetRate?() },
+            dragChanged: { [weak self] in self?.dragChanged() },
+            dragEnded: { [weak self] in self?.dragEnded() }))
         host.frame = panel.contentRect(forFrameRect: panel.frame)
         panel.contentView = host
     }
@@ -47,7 +52,7 @@ final class HUDPanelController {
     func show() {
         visibilityGeneration += 1
         if !panel.isVisible {
-            positionBottomCenter()
+            positionForShow()
             panel.alphaValue = 0
             panel.orderFrontRegardless()
         }
@@ -72,6 +77,19 @@ final class HUDPanelController {
         })
     }
 
+    /// Where the user last dragged it, or bottom center if they never have
+    /// or that spot is no longer on any screen.
+    private func positionForShow() {
+        let size = panel.frame.size
+        if let topLeft = Prefs.hudTopLeft,
+           let frame = Self.fitOnScreen(NSRect(x: topLeft.x, y: topLeft.y - size.height,
+                                               width: size.width, height: size.height)) {
+            panel.setFrameTopLeftPoint(NSPoint(x: frame.minX, y: frame.maxY))
+        } else {
+            positionBottomCenter()
+        }
+    }
+
     private func positionBottomCenter() {
         guard let screen = NSScreen.main else { return }
         let vis = screen.visibleFrame
@@ -79,6 +97,37 @@ final class HUDPanelController {
         let x = vis.midX - size.width / 2
         let y = vis.minY + 96
         panel.setFrameOrigin(NSPoint(x: x, y: y))
+    }
+
+    /// `rect` slid fully onto the screen it overlaps most, or nil if it
+    /// overlaps none (a display was unplugged or rearranged since).
+    private static func fitOnScreen(_ rect: NSRect) -> NSRect? {
+        func area(_ r: NSRect) -> CGFloat { r.isNull ? 0 : r.width * r.height }
+        guard let vis = NSScreen.screens.map(\.visibleFrame)
+                .max(by: { area($0.intersection(rect)) < area($1.intersection(rect)) }),
+              area(vis.intersection(rect)) > 0
+        else { return nil }
+        var fitted = rect
+        fitted.origin.x = min(max(rect.minX, vis.minX), vis.maxX - rect.width)
+        fitted.origin.y = min(max(rect.minY, vis.minY), vis.maxY - rect.height)
+        return fitted
+    }
+
+    private func dragChanged() {
+        // Screen coordinates, not the gesture's: its space moves with the panel.
+        let mouse = NSEvent.mouseLocation
+        guard let start = dragStart else {
+            dragStart = (mouse, panel.frame.origin)
+            return
+        }
+        panel.setFrameOrigin(NSPoint(x: start.origin.x + mouse.x - start.mouse.x,
+                                     y: start.origin.y + mouse.y - start.mouse.y))
+    }
+
+    private func dragEnded() {
+        guard dragStart != nil else { return }
+        dragStart = nil
+        Prefs.hudTopLeft = NSPoint(x: panel.frame.minX, y: panel.frame.maxY)
     }
 }
 
@@ -92,6 +141,8 @@ struct HUDView: View {
     let next: () -> Void
     let stepRate: (Int) -> Void
     let resetRate: () -> Void
+    let dragChanged: () -> Void
+    let dragEnded: () -> Void
 
     var body: some View {
         Group {
@@ -103,6 +154,10 @@ struct HUDView: View {
             }
         }
         .frame(width: 480)
+        // Drag anywhere that isn't a button to move the panel.
+        .gesture(DragGesture(minimumDistance: 2)
+            .onChanged { _ in dragChanged() }
+            .onEnded { _ in dragEnded() })
     }
 
     private func toast(_ message: String) -> some View {
@@ -117,6 +172,7 @@ struct HUDView: View {
         .padding(.vertical, 14)
         .background(.ultraThinMaterial, in: Capsule())
         .overlay(Capsule().strokeBorder(.white.opacity(0.08)))
+        .contentShape(Capsule())
         .padding(.vertical, 40)
     }
 
@@ -209,6 +265,7 @@ struct HUDView: View {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .strokeBorder(.white.opacity(0.08))
         )
+        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 
     /// − 1.1× +  — step through PlaybackSpeed.steps; click the number for 1×.

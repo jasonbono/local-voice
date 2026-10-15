@@ -89,6 +89,14 @@ enum Prefs {
         return v > 0 ? v : 8787
     }
 
+    /// Top-left corner of the HUD in screen coordinates, set when the user
+    /// drags it; nil means the default bottom-center spot. Top-left because
+    /// the panel resizes to fit its content and AppKit keeps the top edge.
+    static var hudTopLeft: NSPoint? {
+        get { d.string(forKey: "hudTopLeft").map(NSPointFromString) }
+        set { d.set(newValue.map(NSStringFromPoint), forKey: "hudTopLeft") }
+    }
+
     static var hasCompletedOnboarding: Bool {
         get { d.bool(forKey: "hasCompletedOnboarding") }
         set { d.set(newValue, forKey: "hasCompletedOnboarding") }
