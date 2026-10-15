@@ -313,3 +313,54 @@ def test_both_telegram_desktop_builds_are_reflow_sources():
     # browsers stay neutral: they also show plain-text mail and raw files
     assert lines.source_prior("com.google.Chrome") == 0
     assert lines.source_prior("com.apple.Safari") == 0
+
+
+# Keyboard shortcuts and menu paths, the way AI chat answers and Mac apps
+# write them (keys.py). Self-written, in the shape of real selections.
+CHAT = "com.anthropic.claudefordesktop"
+KEYS = [
+    ("chat answer: a shortcut list in code spans",
+     "**Shortcuts**\n- `⌥⎋` reads the selection\n- `⌘⇧Y` stops playback\n- `⌘,` opens Settings", CHAT,
+     ["Shortcuts.", "Option Escape reads the selection.", "Command Shift Y stops playback.",
+      "Command Comma opens Settings."]),
+    ("chat answer: a menu path and a lone glyph",
+     "To change the hotkey, click the menu bar icon → Hotkey: and press the new shortcut. Hark doesn't treat "
+     "either as ⌘.", CHAT,
+     ["To change the hotkey, click the menu bar icon, then Hotkey: and press the new shortcut. Hark doesn't "
+      "treat either as Command."]),
+    ("chat answer: numbered steps with a bold menu path",
+     "1. Open **System Settings → Privacy & Security → Accessibility**\n2. Turn on Hark\n"
+     "3. Select some text and press ⌥⎋", CHAT,
+     ["Open System Settings, then Privacy and Security, then Accessibility.", "Turn on Hark.",
+      "Select some text and press Option Escape."]),
+    ("chat answer: a shortcut table",
+     "| Action | Shortcut |\n|---|---|\n| Read selection | ⌥⎋ |\n| Stop | ⌘. |\n| Settings | ⌘, |", CHAT,
+     ["Action, Shortcut.", "Read selection, Option Escape.", "Stop, Command Period.", "Settings, Command Comma."]),
+    ("chat answer: before/after numbers",
+     "Median time to first audio went from ~2 s → ~0.5 s, and the opener is now 32 chars (was 80 → 32).", CHAT,
+     ["Median time to first audio went from ~2 s to ~0.5 s, and the opener is now 32 chars (was 80 to 32)."]),
+    ("chat answer: chords with named keys",
+     "If ⌥⎋ is taken, pick another one in Settings → Hotkey. ⌃⌥Space and ⌘⇧R both work.", CHAT,
+     ["If Option Escape is taken, pick another one in Settings, then Hotkey. Control Option Space and "
+      "Command Shift R both work."]),
+    ("chat answer: arrow keys",
+     "Use ↑/↓ to pick a voice and ↩ to confirm.", CHAT,
+     ["Use Up Arrow or Down Arrow to pick a voice and Return to confirm."]),
+    ("chat answer: a period key in a code span",
+     "Show hidden files in Finder with `⌘⇧.`, or take a screenshot with ⌘⇧4.", CHAT,
+     ["Show hidden files in Finder with Command Shift Period, or take a screenshot with Command Shift 4."]),
+    ("Notes: a menu copied with its shortcuts",
+     "Settings…\t⌘,\nHide Hark\t⌘H\nQuit Hark\t⌘Q", "com.apple.Notes",
+     ["Settings..., Command Comma.", "Hide Hark, Command H.", "Quit Hark, Command Q."]),
+    ("web page: Apple menu path",
+     "Open the Apple menu (\uf8ff → System Settings…), then Keyboard → Keyboard Shortcuts → Services.",
+     "com.google.Chrome",
+     ["Open the Apple menu (Apple, then System Settings...), then Keyboard, then Keyboard Shortcuts, then "
+      "Services."]),
+]
+
+
+@pytest.mark.parametrize("name,raw,source,expected", KEYS, ids=[c[0] for c in KEYS])
+def test_keyboard_symbols(name, raw, source, expected):
+    assert units(raw, source) == expected
+    assert units(raw) == expected                    # no source hint needed

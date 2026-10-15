@@ -28,16 +28,17 @@ PALETTE = ["word", "Word", "the", "and", "a", "I", "Dr.", "Mr.", "U.S.", "12.", 
            "→", "\uf0b7", "**Bold**", "https://x.com/a", "a@b.co", "[1]", "Thanks,", "Dear Ms. Patel,", "day 1:",
            "Owners:", "24aa0af", "12:30", "/**", "*/", "//", "…", "...", "&", "\U0001f600", "\x00", "\x1f", "\x7f",
            "\x92", "\x9d", "\u200f", "−", "Chapter 3. Field Methods 2",
-           "The quick brown fox jumps over the lazy dog and", "consult the appendix where the model is described"]
+           "The quick brown fox jumps over the lazy dog and", "consult the appendix where the model is described",
+           "⌘", "⌥⎋", "⌘⇧Y", "⌘,", "`⌘.`", "⌘+", " → ", "←", "↑↓", " -> ", "\uf8ff", "Option (⌥)", "↩\ufe0e"]
 WORDS = ("the model runs locally and audio starts fast Notes Pages Word heading item Review budget team Schedule "
          "interviews positions über naïve café Ελληνικά "
          "Привет שלום مرحبا "
          "日本語 \U0001f680 ✅ co\u00adoperate data-driven well-known Dr. Mr. U.S. e.g. etc. 3.14 "
-         "2024 10:42 9 (95% CL) ×/÷ «quoted» “smart” foo_bar API").split(" ")
+         "2024 10:42 9 (95% CL) ×/÷ «quoted» “smart” foo_bar API ⌘C ⌥⎋ ⌘, → ←/→ ↑12%").split(" ")
 PREFIX = ["", "", "", "", "• ", "- ", "* ", "+ ", "1. ", "12) ", "> ", ">> ", "# ", "### ", "\t•\t", "\t1\t",
           "- [ ] ", "- [x] ", "☐ ", "→ ", "– ", "— ", "   ", "\t", "| ", "\U0001f680 ", "· ",
           "(1) ", "2.1 ", "$ ", "    ", "/* ", "*/ ", "```", "~~~ ", "    # ", " * ", "// ", "o\t", "§\t",
-          "▪\ufe0f ", "1\ufe0f\u20e3 ", "> 5 "]
+          "▪\ufe0f ", "1\ufe0f\u20e3 ", "> 5 ", "⌘ ", "⌥⎋ ", "← "]
 SUFFIX = ["", "", "", ".", ":", ",", ";", "!", "?", ")", ").", '"', "-", "\u00ad", " |", "  ", "\\", " [12]",
           "\u2026", "...", " */", "```", "\t", " https://x.com/a.»", " www.x.com/a!»", " https://u:p@x.com/a?»"]
 SEPS = ["\n"] * 10 + ["\r\n", "\r", "\x0b", "\u2028", "\u2029", "\x0c", "\n\n", "\r\n\r\n", "\x85", "\n \n", "\x1e"]
@@ -162,6 +163,10 @@ FIXED = [
     ("\x9d", "", "C1 control deleted"),
     ("\u200fbidi\u200e", "bidi", "bidi controls deleted"),
     ("− minus", "- minus", "a minus sign is not a bullet"),
+    ("⌥⎋", "Option Escape", "key glyphs read as words"),
+    ("Press ⌘⇧Y.", "Press Command Shift Y.", "key glyphs read as words"),
+    ("Settings → Keyboard", "Settings, then Keyboard", "arrows read as connectors"),
+    ("Next →", "Next", "decorative arrows dropped"),
 ]
 
 

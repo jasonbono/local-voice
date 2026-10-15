@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import re
 
-from . import dehyphen, punct
+from . import dehyphen, keys, punct
 from .linefeatures import (
     HARD,
     JOIN,
@@ -127,7 +127,9 @@ _TERM_ON_END = frozenset(("glyph", "dash", "dashnum", "num", "tabnum", "check", 
 def _unit_text(x: Line) -> str:
     """Text of a line that starts a unit: marker stripped, table cells joined."""
     if x.cells:
-        return ", ".join(c.strip('"').rstrip(",;:") or c for c in x.cells)
+        # a cell that is one shortcut is read whole, like a code span: "| Settings | ⌘, |"
+        return ", ".join((c[0] in keys.SHORTCUT_START and keys.shortcut(c)) or c.strip('"').rstrip(",;:") or c
+                         for c in x.cells)
     if x.code:
         return x.s
     return x.content if x.kind else x.s

@@ -18,7 +18,7 @@ from __future__ import annotations
 import re
 import unicodedata
 
-from . import lines, punct
+from . import keys, lines, punct
 
 # Zero-width characters and bidi controls, C0 controls, and a soft hyphen
 # unless it ends a line (there it marks a hyphenated wrap, even with spaces
@@ -154,6 +154,10 @@ def _url_repl(m: re.Match) -> str:
     return m.group(1) + path[len(path.rstrip(_URL_PUNCT)):]
 
 
+def _code_repl(m: re.Match) -> str:
+    return keys.shortcut(m.group(2)) or m.group(2)
+
+
 def _readable_email(match: re.Match) -> str:
     user, domain = match.group(1), match.group(2)
     return f"{user} at {domain}"
@@ -190,8 +194,10 @@ def normalize(text: str, source: str | None = None) -> str:
         text = _MD_STAR_EMPHASIS.sub(r"\2", text)
     if "_" in text:
         text = _MD_UNDER_EMPHASIS.sub(r"\2", text)
+    sym = keys.present(text)
     if "`" in text:
-        text = _MD_INLINE_CODE.sub(r"\2", text)
+        # a span that is one shortcut ("`⌘,`") reads its punctuation as the key
+        text = _MD_INLINE_CODE.sub(_code_repl if sym else r"\2", text)
     if "[" in text:
         text = _CITATION.sub("", text)
 
@@ -203,6 +209,11 @@ def normalize(text: str, source: str | None = None) -> str:
         text = _URL.sub(_url_repl, text)
     if "www." in text.lower():
         text = _BARE_WWW.sub(_url_repl, text)
+
+    # Key glyphs and arrows read as words: "⌘⇧Y" -> "Command Shift Y",
+    # "Settings → Keyboard" -> "Settings, then Keyboard" (keys.py).
+    if sym:
+        text = keys.verbalize(text)
 
     # Ampersand between words reads as "and".
     if "&" in text:
