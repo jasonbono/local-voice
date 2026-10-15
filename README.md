@@ -30,8 +30,9 @@ cloud, no per-character billing. Your text never leaves your machine.
 - **`daemon/`** — `harkd`, a FastAPI server bound to `127.0.0.1:8787`. Loads
   [Kokoro-82M](https://huggingface.co/mlx-community/Kokoro-82M-bf16)
   (Apache-2.0) via [mlx-audio](https://github.com/Blaizzy/mlx-audio), normalizes
-  text, splits it into sentence-aware chunks (small first chunk → fast first
-  audio), and streams float32 PCM frames as each sentence finishes synthesis.
+  text, splits it into sentences, and streams float32 PCM. Kokoro plans each
+  sentence's intonation whole, then its audio is decoded in windows — a short
+  first one for fast first audio — so a sentence is never cut short.
 - **`app/`** — a native Swift menubar app. Global hotkey via Carbon, selection
   capture via the Accessibility API (with a save-and-restore clipboard fallback),
   gapless streaming playback through `AVAudioUnitTimePitch`, and a floating

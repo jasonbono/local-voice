@@ -45,3 +45,69 @@ def test_lifespan_preloads_the_lexicon(monkeypatch):
 
     asyncio.run(start_and_stop())
     assert calls == [1]
+
+
+# --- /speak framing over windowed pieces ------------------------------------------
+
+class FakeEngine:
+    """pieces() as the engine yields them: several per chunk, an empty
+    first piece (a silent first window), a silent chunk, trailing pauses."""
+
+    def __init__(self, script):
+        import threading
+
+        self.lock = threading.Lock()
+        self.script = script
+
+    def pieces(self, chunks, voice, speed):
+        import numpy as np
+
+        for i, n in self.script:
+            yield i, np.full(n, 0.1, np.float32)
+
+
+def parse(body: bytes) -> list[tuple[str, object]]:
+    import json
+    import struct
+
+    out, pos = [], 0
+    while pos < len(body):
+        magic, n = body[pos:pos + 4], struct.unpack(">I", body[pos + 4:pos + 8])[0]
+        payload = body[pos + 8:pos + 8 + n]
+        out.append(("meta", json.loads(payload)) if magic == b"HKM1" else ("audio", n // 4))
+        pos += 8 + n
+    return out
+
+
+def test_speak_sends_one_chunk_header_then_its_audio(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    script = [(0, 0), (0, 100), (0, 50), (0, 0), (1, 0), (2, 30), (2, 0)]
+    monkeypatch.setattr(server, "_engine", FakeEngine(script))
+    text = "One sentence here. Then a second one! And a third?"
+    with TestClient(server.app) as client:
+        body = client.post("/speak", json={"text": text}).content
+    frames = parse(body)
+    assert frames[0][1]["type"] == "start"
+    assert frames[-1] == ("meta", {"type": "end", "samples": 180})
+    seq = [(k, v["i"] if k == "meta" else v) for k, v in frames[1:-1]]
+    # every chunk gets its header and at least one audio frame (possibly
+    # empty, as before); later empty pieces are not sent
+    assert seq == [("meta", 0), ("audio", 0), ("audio", 100), ("audio", 50),
+                   ("meta", 1), ("audio", 0),
+                   ("meta", 2), ("audio", 30)]
+    assert server._active == 0
+
+
+def test_wav_joins_every_piece(monkeypatch):
+    from fastapi.testclient import TestClient
+    import io
+
+    import soundfile as sf
+
+    monkeypatch.setattr(server, "_engine", FakeEngine([(0, 100), (0, 0), (1, 50)]))
+    with TestClient(server.app) as client:
+        wav = client.post("/wav", json={"text": "One. Two."}).content
+    audio, sr = sf.read(io.BytesIO(wav))
+    assert sr == 24_000 and len(audio) == 150
+    assert server._active == 0
