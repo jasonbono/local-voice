@@ -92,10 +92,24 @@ enum SelectionGrabber {
             element, kAXSelectedTextAttribute as CFString, &selectedRef) == .success,
             let text = selectedRef as? String, !text.isEmpty
         else { return nil }
+        // Web editors that draw their own text (Google Slides, Docs) keep
+        // focus on a hidden input whose AX "selection" is a placeholder —
+        // spaces or zero-width characters. Accepting it would skip the ⌘C
+        // fallback, which is the path that actually works there.
+        guard hasSpeakableContent(text) else {
+            NSLog("Hark: AX selection has nothing speakable (%d scalars) — ignoring",
+                  text.unicodeScalars.count)
+            return nil
+        }
         // Local lookup — no message to the target app.
         var pid: pid_t = 0
         let bundleID = AXUIElementGetPid(element, &pid) == .success ? owningAppBundleID(pid: pid) : nil
         return GrabbedSelection(text: text, source: SelectionSource(bundleID: bundleID, via: .ax))
+    }
+
+    /// True when `text` has at least one letter or digit to say.
+    private static func hasSpeakableContent(_ text: String) -> Bool {
+        text.unicodeScalars.contains { CharacterSet.alphanumerics.contains($0) }
     }
 
     // MARK: - Source app
@@ -143,13 +157,14 @@ enum SelectionGrabber {
 
         postCmdC()
 
-        // Poll for the pasteboard to change, up to ~400 ms.
-        let deadline = DispatchTime.now() + .milliseconds(400)
+        // Poll for the pasteboard to change, up to ~600 ms. Web apps run
+        // their own copy handlers (Google Slides/Docs), which can be slow.
+        let deadline = DispatchTime.now() + .milliseconds(600)
         pollPasteboard(pb, baseline: baseline, deadline: deadline) { changed in
             if changed {
-                let text = pb.string(forType: .string)
+                let text = plainText(from: pb)
                 restore(pb, items: savedItems)
-                completion(text?.isEmpty == false ? text : nil)
+                completion(text.flatMap { hasSpeakableContent($0) ? $0 : nil })
             } else {
                 // Timed out: the pasteboard is untouched — nothing to
                 // restore. If the target app services the ⌘C late, the
@@ -160,6 +175,22 @@ enum SelectionGrabber {
                 completion(nil)
             }
         }
+    }
+
+    /// Plain text from whatever the copy produced. Some web apps' copy
+    /// handlers put only rich text on the pasteboard, so fall back to
+    /// flattening RTF or HTML when there's no plain-string flavor.
+    private static func plainText(from pb: NSPasteboard) -> String? {
+        if let s = pb.string(forType: .string), !s.isEmpty { return s }
+        if let data = pb.data(forType: .rtf),
+           let attr = NSAttributedString(rtf: data, documentAttributes: nil) {
+            return attr.string
+        }
+        if let data = pb.data(forType: .html),
+           let attr = NSAttributedString(html: data, documentAttributes: nil) {
+            return attr.string
+        }
+        return nil
     }
 
     /// Sleeps off-main between checks; reads changeCount on main.
