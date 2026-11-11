@@ -78,6 +78,22 @@ enum Prefs {
         set { d.set(newValue.id, forKey: "hotkeyId") }
     }
 
+    /// Where the user dragged the HUD (window origin, screen coordinates).
+    /// nil means the default bottom-center spot.
+    static var hudOrigin: CGPoint? {
+        get {
+            guard let xy = d.array(forKey: "hudOrigin") as? [Double], xy.count == 2 else { return nil }
+            return CGPoint(x: xy[0], y: xy[1])
+        }
+        set {
+            if let p = newValue {
+                d.set([Double(p.x), Double(p.y)], forKey: "hudOrigin")
+            } else {
+                d.removeObject(forKey: "hudOrigin")
+            }
+        }
+    }
+
     /// Explicit override for the daemon launch command (path to executable).
     static var daemonCommand: String? {
         get { d.string(forKey: "daemonCommand") }

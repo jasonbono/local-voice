@@ -15,6 +15,8 @@ final class HUDPanelController {
     /// Bumped on every show/hide so a hide animation's completion can tell
     /// whether it was superseded by a newer show().
     private var visibilityGeneration = 0
+    /// Mouse location and panel origin when the current drag began.
+    private var dragStart: (mouse: NSPoint, origin: NSPoint)?
 
     init(model: SpeechModel) {
         self.model = model
@@ -28,7 +30,6 @@ final class HUDPanelController {
         panel.isOpaque = false
         panel.hasShadow = true
         panel.hidesOnDeactivate = false
-        panel.isMovableByWindowBackground = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.animationBehavior = .utilityWindow
 
@@ -39,7 +40,10 @@ final class HUDPanelController {
             previous: { [weak self] in self?.onPrevious?() },
             next: { [weak self] in self?.onNext?() },
             stepRate: { [weak self] delta in self?.onStepRate?(delta) },
-            resetRate: { [weak self] in self?.onResetRate?() }))
+            resetRate: { [weak self] in self?.onResetRate?() },
+            dragChanged: { [weak self] in self?.dragChanged() },
+            dragEnded: { [weak self] in self?.dragEnded() },
+            resetPosition: { [weak self] in self?.resetPosition() }))
         host.frame = panel.contentRect(forFrameRect: panel.frame)
         panel.contentView = host
     }
@@ -47,7 +51,7 @@ final class HUDPanelController {
     func show() {
         visibilityGeneration += 1
         if !panel.isVisible {
-            positionBottomCenter()
+            positionPanel()
             panel.alphaValue = 0
             panel.orderFrontRegardless()
         }
@@ -72,6 +76,27 @@ final class HUDPanelController {
         })
     }
 
+    /// Forgets the dragged-to spot and puts the HUD back at bottom-center.
+    func resetPosition() {
+        Prefs.hudOrigin = nil
+        positionBottomCenter()
+    }
+
+    // MARK: - Positioning
+
+    /// The saved spot if it's still on a screen, else bottom-center.
+    private func positionPanel() {
+        if let origin = Prefs.hudOrigin {
+            let center = NSPoint(x: origin.x + panel.frame.width / 2,
+                                 y: origin.y + panel.frame.height / 2)
+            if NSScreen.screens.contains(where: { $0.frame.contains(center) }) {
+                panel.setFrameOrigin(origin)
+                return
+            }
+        }
+        positionBottomCenter()
+    }
+
     private func positionBottomCenter() {
         guard let screen = NSScreen.main else { return }
         let vis = screen.visibleFrame
@@ -79,6 +104,25 @@ final class HUDPanelController {
         let x = vis.midX - size.width / 2
         let y = vis.minY + 96
         panel.setFrameOrigin(NSPoint(x: x, y: y))
+    }
+
+    // MARK: - Dragging
+    //
+    // SwiftUI's hosting view swallows the mouse, so isMovableByWindowBackground
+    // never fires. The HUD's drag gesture calls these instead; we move by the
+    // mouse's screen position, which doesn't shift as the window moves.
+
+    private func dragChanged() {
+        let mouse = NSEvent.mouseLocation
+        if dragStart == nil { dragStart = (mouse, panel.frame.origin) }
+        guard let start = dragStart else { return }
+        panel.setFrameOrigin(NSPoint(x: start.origin.x + mouse.x - start.mouse.x,
+                                     y: start.origin.y + mouse.y - start.mouse.y))
+    }
+
+    private func dragEnded() {
+        dragStart = nil
+        Prefs.hudOrigin = panel.frame.origin
     }
 }
 
@@ -92,6 +136,9 @@ struct HUDView: View {
     let next: () -> Void
     let stepRate: (Int) -> Void
     let resetRate: () -> Void
+    let dragChanged: () -> Void
+    let dragEnded: () -> Void
+    let resetPosition: () -> Void
 
     var body: some View {
         Group {
@@ -105,8 +152,19 @@ struct HUDView: View {
         .frame(width: 480)
     }
 
+    /// Drag anywhere but the buttons to move the HUD; double-click to send it
+    /// back to bottom-center. Buttons are children, so their clicks win.
+    private func movable(_ content: some View, in shape: some Shape) -> some View {
+        content
+            .contentShape(shape)
+            .gesture(DragGesture(minimumDistance: 2)
+                .onChanged { _ in dragChanged() }
+                .onEnded { _ in dragEnded() })
+            .onTapGesture(count: 2, perform: resetPosition)
+    }
+
     private func toast(_ message: String) -> some View {
-        HStack(spacing: 10) {
+        movable(HStack(spacing: 10) {
             Image(systemName: "text.cursor")
                 .foregroundStyle(.secondary)
             Text(message)
@@ -116,12 +174,13 @@ struct HUDView: View {
         .padding(.horizontal, 22)
         .padding(.vertical, 14)
         .background(.ultraThinMaterial, in: Capsule())
-        .overlay(Capsule().strokeBorder(.white.opacity(0.08)))
+        .overlay(Capsule().strokeBorder(.white.opacity(0.08))),
+        in: Capsule())
         .padding(.vertical, 40)
     }
 
     private var card: some View {
-        VStack(spacing: 10) {
+        movable(VStack(spacing: 10) {
             // Header: voice · spacer · rate · close
             HStack(spacing: 8) {
                 if model.phase == .connecting {
@@ -208,7 +267,7 @@ struct HUDView: View {
         .overlay(
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .strokeBorder(.white.opacity(0.08))
-        )
+        ), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 
     /// − 1.1× +  — step through PlaybackSpeed.steps; click the number for 1×.

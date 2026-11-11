@@ -100,6 +100,11 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         }
         hotkeyItem.submenu = hotkeyMenu
         menu.addItem(hotkeyItem)
+
+        let resetHUD = NSMenuItem(
+            title: "Reset Window Position", action: #selector(resetHUDPosition), keyEquivalent: "")
+        resetHUD.target = self
+        menu.addItem(resetHUD)
         menu.addItem(.separator())
 
         if case .failed = daemon.status {
@@ -165,6 +170,8 @@ final class StatusBarController: NSObject, NSMenuDelegate {
             Prefs.hotkey = choice
         }
     }
+
+    @objc private func resetHUDPosition() { speech.resetHUDPosition() }
 
     @objc private func restartEngine() { daemon.restartEngine() }
 

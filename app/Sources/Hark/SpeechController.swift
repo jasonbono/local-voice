@@ -140,6 +140,8 @@ final class SpeechController {
         onSpeakingChanged?(false)
     }
 
+    func resetHUDPosition() { hud.resetPosition() }
+
     // MARK: - Transport controls (HUD)
 
     func togglePause() {
