@@ -6,11 +6,9 @@ from harkd import chunker
 from harkd.chunker import (
     CLAUSE_PAUSE_MS,
     HARD_CHUNK_MAX,
-    OPENER_SEAM_MAX,
-    OPENER_TARGET,
     PARAGRAPH_PAUSE_MS,
-    RAMP,
     SENTENCE_PAUSE_MS,
+    Chunk,
     chunk,
     pause_after,
     split_sentences,
@@ -76,9 +74,9 @@ def test_sentence_pause_within_paragraph():
 
 
 def test_giant_unpunctuated_line_splits():
-    text = "word " * 100
+    text = "word " * 300
     chunks = chunk(text.strip())
-    assert len(chunks) >= 2
+    assert len(chunks) >= 3
     assert all(len(c.text) > 0 for c in chunks)
 
 
@@ -92,24 +90,42 @@ def test_empty():
     assert chunk("   \n\n  ") == []
 
 
-def test_long_first_sentence_opener_is_short():
+def test_long_first_sentence_is_never_cut():
+    # Kokoro plans a chunk as one utterance: a cut mid-sentence used to give
+    # the head a sentence-final fall and a pause ("...have no." | "Windows key").
+    # Fast first audio now comes from windowed decoding in the engine.
     chunks = chunk(LONG_OPENER)
-    assert len(chunks[0].text) <= OPENER_SEAM_MAX
-    assert chunks[0].text == "Despite the unusually heavy rain"
+    assert chunks[0].text == (
+        "Despite the unusually heavy rain that had fallen across the valley throughout "
+        "the entire week, the farmers gathered at dawn to begin harvesting what remained "
+        "of the fragile crop.")
+    assert chunk("Many Windows keyboards have no Windows key on the right side; they have a "
+                 "Menu key or Fn there instead.")[0].text.startswith("Many Windows keyboards have no Windows key")
 
 
-def test_opener_prefers_clause_break():
-    chunks = chunk("After the long winter ended, the farmers returned to the fields and began "
-                   "the slow work of planting.")
-    assert chunks[0].text == "After the long winter ended,"
-    assert chunks[0].pause_ms == CLAUSE_PAUSE_MS
+def test_chunks_end_at_sentence_ends():
+    text = "Short opener. " + LONG_OPENER * 3
+    chunks = chunk(text)
+    assert all(len(c.text) <= HARD_CHUNK_MAX for c in chunks)
+    for c in chunks:
+        assert c.text[-1] in ".!?", c.text
+        assert c.pause_ms in (0, SENTENCE_PAUSE_MS, PARAGRAPH_PAUSE_MS)
+
+
+def test_split_prefers_clause_break():
+    c = Chunk("After the long winter ended, the farmers returned to the fields and began "
+              "the slow work of planting.", 0)
+    head, rest = chunker._split(c, 32, 48)
+    assert head.text == "After the long winter ended,"
+    assert head.pause_ms == CLAUSE_PAUSE_MS
 
 
 def test_no_clause_seam_inside_a_date():
-    chunks = chunk("Dr. Okonkwo arrived in Reykjavik on March 3rd, 2026, carrying a worn copy "
-                   "of Wittgenstein's Tractatus.")
-    assert not chunks[0].text.endswith("3rd,")
-    assert chunks[0].text == "Dr. Okonkwo arrived in Reykjavik"
+    c = Chunk("Dr. Okonkwo arrived in Reykjavik on March 3rd, 2026, carrying a worn copy "
+              "of Wittgenstein's Tractatus.", 0)
+    head, rest = chunker._split(c, 32, 48)
+    assert not head.text.endswith("3rd,")
+    assert head.text == "Dr. Okonkwo arrived in Reykjavik"
 
 
 def test_short_first_sentence_not_split():
@@ -118,20 +134,18 @@ def test_short_first_sentence_not_split():
 
 
 def test_no_seam_after_forward_binding_word():
-    chunks = chunk("Short opener. This much longer sentence keeps going for a while and then "
-                   "some more until it is long enough to need a split somewhere sensible.")
-    for c in chunks:
-        assert c.text.split()[-1].lower() not in {"a", "the", "for"}
+    c = Chunk("This much longer sentence keeps going for a while and then some more until "
+              "it is long enough to need a split somewhere sensible.", 0)
+    for limit in range(20, 120, 3):
+        head, rest = chunker._split(c, limit, limit)
+        assert head.text.split()[-1].lower() not in {"a", "the", "for", "to"}
 
 
-def test_ramp_keeps_synthesis_ahead_of_playback():
-    for text in [LONG_OPENER, "Short opener. " + LONG_OPENER * 3, ("word " * 3000).strip()]:
-        queued = 0
-        for i, c in enumerate(chunk(text)):
-            assert len(c.text) <= HARD_CHUNK_MAX
-            if i > 0:
-                assert len(c.text) <= max(OPENER_TARGET, RAMP * queued)
-            queued += len(c.text)
+def test_giant_run_on_is_bounded():
+    for text in [("word " * 3000).strip(), ("lorem ipsum, dolor sit amet and so on " * 300).strip()]:
+        chunks = chunk(text)
+        assert len(chunks) > 1
+        assert all(len(c.text) <= HARD_CHUNK_MAX for c in chunks)
 
 
 def test_splitting_preserves_every_word_in_order():
@@ -183,10 +197,8 @@ def test_closing_paren_quote_seam_still_splits():
 # ---------------------------------------------------------------- the user's Apple Notes example
 NOTES_CHUNKS = [
     ("RCT design.", SENTENCE_PAUSE_MS),
-    ("To cut down on latency,", CLAUSE_PAUSE_MS),
-    ("we will secure advance approval to publish the interim results within two weeks of each analysis.",
-     SENTENCE_PAUSE_MS),
-    ("day 1: RR \u00d7/\u00f7 9 (95% CL). day 30: RR \u00d7/\u00f7 3 (95% CL)", 0),
+    ("To cut down on latency, we will secure advance approval to publish the interim results within two "
+     "weeks of each analysis. day 1: RR \u00d7/\u00f7 9 (95% CL). day 30: RR \u00d7/\u00f7 3 (95% CL)", 0),
 ]
 
 

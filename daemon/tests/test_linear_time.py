@@ -51,6 +51,11 @@ SHAPES = {
     "backtick_run": lambda n: "`" * n + "a",
     "backtick_pairs": lambda n: rep("``a", n),
     "stars": lambda n: "*" * n,
+    "strike_opens": lambda n: rep("~~a", n),
+    "strike_spaced_opens": lambda n: rep("~~a ", n),
+    "strike_pairs": lambda n: rep("~~a~~ ", n),
+    "strike_unclosed_body": lambda n: "~~" + "a" * (n - 2),
+    "strike_space_before_closers": lambda n: rep("~~a ~~", n),
     "url_dots_then_a": lambda n: "see http://a.com/" + "." * n + "a",
     "www_dots_then_a": lambda n: "see www.a.com/" + "." * n + "a",
     "www_host_chain": lambda n: rep("www.", n - 2) + "1x",
@@ -79,6 +84,75 @@ SHAPES = {
                                       "day 30: RR\n", n),
     "page_numbers": lambda n: rep("the results were\n12\nand we ", n),
     "citation_tail_spaces": lambda n: rep("a" + " " * 196 + "x]\n", n),
+    # keyboard and UI symbols (keys.py)
+    "key_glyph_run": lambda n: "⌘" * n,
+    "chord_joiners": lambda n: rep("⌘+", n),
+    "chord_spaced_joiners": lambda n: rep("⌘ + ", n),
+    "chord_slash_list": lambda n: rep("⌘/", n),
+    "chord_spaced_slash_list": lambda n: rep("⌘ / ", n),
+    "chord_word_keys": lambda n: "⌘" + rep("a+", n - 1),
+    "chord_spaced_word_keys": lambda n: "⌘" + rep(" + a", n - 1),
+    "chord_space_run": lambda n: "⌘" + " " * (n - 2) + "+",
+    "selector_run": lambda n: "⌘" + "\ufe0f" * (n - 1),
+    "punct_keys": lambda n: rep("⌘. ⌘, ", n),
+    "glyph_lines": lambda n: rep("⌥⎋\n", n),
+    "glyph_cells": lambda n: rep("| a | ⌘, |\n", n),
+    "glyph_code_spans": lambda n: rep("`⌘,` ", n),
+    "glyph_aliases": lambda n: rep("Option (⌥) ⌥ Option ", n),
+    "words_after_a_glyph": lambda n: "⌘ " + rep("abcdefghij ", n - 2),
+    "arrow_run": lambda n: "→" * n,
+    "arrow_chain": lambda n: rep("a → ", n),
+    "arrow_spaces": lambda n: rep(" → ", n),
+    "arrow_after_space_run": lambda n: "a" + " " * (n - 4) + "→ b",
+    "space_run_no_arrow": lambda n: "→ x" + " " * (n - 4) + "b",
+    "arrow_keys": lambda n: rep("↑↓←→", n),
+    "trend_arrows": lambda n: rep("↑1", n),
+    "ascii_arrows": lambda n: rep(" -> a", n),
+    # signs and units around numbers (units.py)
+    "tilde_run": lambda n: "~" * n,
+    "tilde_numbers": lambda n: rep("~1", n),
+    "tilde_spaced_numbers": lambda n: rep("~ 1", n),
+    "sign_space_run": lambda n: "~" + " " * (n - 2) + "1",
+    "minus_run": lambda n: "-" * (n - 1) + "1",
+    "minus_numbers": lambda n: rep(" -1", n),
+    "less_than_run": lambda n: "<" * (n - 1) + "1",
+    "digit_run_then_unit": lambda n: "1" * (n - 2) + " s",
+    "comma_number_then_unit": lambda n: rep("1,", n - 2) + " s",
+    "dot_number_then_unit": lambda n: rep("1.", n - 1) + "s",
+    "range_chain": lambda n: rep("1-", n - 3) + "2 s",
+    "en_dash_range_chain": lambda n: rep("1–", n - 3) + "2 s",
+    "en_dash_run": lambda n: "–" * (n - 1) + "1",
+    "en_dash_minus_numbers": lambda n: rep(" –1", n),
+    "en_dash_after_numbers": lambda n: rep("1 –1 ", n),
+    "en_dash_minus_lines": lambda n: rep("–5 °C\n", n),
+    "glued_units": lambda n: rep("1ms", n),
+    "spaced_units": lambda n: rep("1 ms ", n),
+    "glued_seconds_plurals": lambda n: rep("1s and 0s ", n),
+    "unit_rates": lambda n: rep("1 GB/s ", n),
+    "word_rates": lambda n: rep("1 tok/s ", n),
+    "slash_chain_after_a_number": lambda n: "1 " + rep("ab/", n - 2),
+    "long_word_then_rate": lambda n: "1 " + "a" * (n - 4) + "/s",
+    "hour_run": lambda n: rep("1h", n),
+    "duration_parts": lambda n: rep("1h1m1s ", n),
+    # chords in words (keys.py)
+    "word_chord_joiners": lambda n: rep("Cmd+", n),
+    "word_chord_spaced_joiners": lambda n: rep("Cmd + ", n),
+    "word_chord_hyphens": lambda n: rep("Ctrl-", n),
+    "word_chord_slashes": lambda n: rep("Cmd/", n),
+    "word_chord_alternatives": lambda n: rep("Cmd+Shift+P / ", n),
+    "word_chord_key_list": lambda n: "Cmd+" + rep("a/", n - 4),
+    "word_chord_space_run": lambda n: "Cmd" + " " * (n - 6) + "+ P",
+    "modifier_words": lambda n: rep("Shift ", n),
+    "modifier_words_hyphenated": lambda n: rep("shift-work ", n),
+    "key_words_alone": lambda n: rep("Cmd Esc ", n),
+    "comma_key_lines": lambda n: rep("Settings: Cmd+,\n", n),
+    "minus_key_lines": lambda n: rep("Zoom out: Cmd -\n", n),
+    "glyph_minus_key_lines": lambda n: rep("⌘ -\n", n),
+    "open_chord_minus_lines": lambda n: rep("Cmd/Ctrl + -\n", n),
+    "spaced_dash_line_ends": lambda n: rep("a -\n", n),
+    "minus_key_space_run": lambda n: "Cmd" + " " * (n - 4) + "-",
+    "minus_key_modifier_chain": lambda n: rep("Cmd+", n - 2) + " -",
+    "minus_key_closer_run": lambda n: "Cmd -" + ")" * (n - 5),
 }
 SOURCED = {  # shapes whose expensive path needs a source hint
     "running_heads": (lambda n: rep("the procedure should\nChapter 3. Field Methods 2\nconsult the appendix ", n),
@@ -141,6 +215,42 @@ def test_linear_paths_with_a_large_constant_cost_about_what_prose_costs(name):
         if ratio < 3:
             return
     pytest.fail(f"{name}: {ratio:.1f}x the cost of wrapped prose")
+
+
+@pytest.mark.parametrize("name", ["arrow_chain", "punct_keys", "glyph_code_spans", "glyph_cells", "glyph_aliases",
+                                  "glued_units", "spaced_units", "word_rates", "word_chord_alternatives",
+                                  "key_words_alone", "comma_key_lines", "minus_key_lines", "glyph_minus_key_lines"])
+def test_symbol_passes_cost_about_what_their_output_costs(name):
+    # A glyph becomes a word ("⌘" -> "Command"), so the text downstream grows
+    # up to 15x; compared with prose as long as the output, a per-symbol
+    # look-around that scans more than a few characters would show here.
+    dehyphen.preload()
+    shape = SHAPES[name](100_000)
+    prose = SHAPES["wrapped_prose"](len(normalize(shape)))
+    for _ in range(3):
+        ratio = _best(shape, None) / max(_best(prose, None), 0.001)
+        if ratio < 3:
+            return
+    pytest.fail(f"{name}: {ratio:.1f}x the cost of prose as long as its output")
+
+
+def test_symbol_dense_text_stays_inside_budget():
+    dehyphen.preload()
+    s = rep("Press ⌘⇧Y or `⌘,` (⌥⎋ → Hotkey), then System Settings → Keyboard: 816 → 494 ms ↑12%.\n", 100_000)
+    t = _best(s, None, k=2)
+    if t >= 0.4:
+        t = min(t, _best(s, None))               # one retry: a load spike, or real
+    assert t < 0.4, t
+
+
+def test_number_dense_text_stays_inside_budget():
+    dehyphen.preload()
+    s = rep("Latency ~2 s -> ~0.5 s, 494ms p50 (<100 ms), 16GB at 400 GB/s, -3 dB, 2-3 s; press Cmd+Shift+P "
+            "or Ctrl+`, Cmd+,\n", 100_000)
+    t = _best(s, None, k=2)
+    if t >= 0.4:
+        t = min(t, _best(s, None))               # one retry: a load spike, or real
+    assert t < 0.4, t
 
 
 def test_line_heavy_input_is_chunked_into_normal_sized_chunks():

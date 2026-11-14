@@ -3,7 +3,9 @@
 Selected text arrives messy: markdown, URLs, PDF line breaks, bullets,
 smart punctuation. Kokoro's misaki G2P handles numbers, dates, and common
 abbreviations well — our job is to clean up the *structural* noise before
-it gets there, without being clever about things misaki already does.
+it gets there, without being clever about things misaki already does. The
+exceptions are symbols it spells or drops: key glyphs and chords
+(keys.py), and signs and units around numbers (units.py).
 
 Line structure is decided first, on the raw lines (lines.py): line widths,
 markers, indentation, quote prefixes and separators are all evidence, and
@@ -18,7 +20,7 @@ from __future__ import annotations
 import re
 import unicodedata
 
-from . import lines, punct
+from . import keys, lines, punct, units
 
 # Zero-width characters and bidi controls, C0 controls, and a soft hyphen
 # unless it ends a line (there it marks a hyphenated wrap, even with spaces
@@ -95,6 +97,14 @@ _MD_IMAGE = re.compile(r"!\[([^\[\]\n]*+)\]\([^)\[\]\n]*+\)")
 # survive, and unclosed markers can't trigger quadratic backtracking).
 _MD_STAR_EMPHASIS = re.compile(r"(?<![\w*])(\*{1,3})(?!\s)([^*\n]+?)(?<!\s)\1(?![\w*])")
 _MD_UNDER_EMPHASIS = re.compile(r"(?<![\w_])(_{1,3})(?!\s)([^_\n]+?)(?<!\s)\1(?![\w_])")
+# GFM strikethrough, the same way: "~~deleted~~" -> "deleted" (misaki said
+# "tilde tilde"). The struck text is read, not dropped: the user selected it,
+# screen readers read it, and a joke or a correction needs both words ("I
+# ~~hate~~ love it", "~~Tuesday~~ Wednesday"), and a false match loses only
+# tildes, never words (JS's "~~a + ~~b" has no pair at word edges). The body
+# stops at the first "~", so a run of "~" or of "~~a" is scanned once; a
+# single "~" is "about" ("~2 s"), not Slack's strikethrough.
+_MD_STRIKE = re.compile(r"(?<![\w~])~~(?![\s~])([^~\n]++)(?<!\s)~~(?![\w~])")
 # Inline code delimited by any backtick run ("``x``", Slack's "```cmd```").
 # The lookbehind starts a match only at the start of a run, so a long run of
 # backticks stays linear.
@@ -154,6 +164,10 @@ def _url_repl(m: re.Match) -> str:
     return m.group(1) + path[len(path.rstrip(_URL_PUNCT)):]
 
 
+def _code_repl(m: re.Match) -> str:
+    return keys.shortcut(m.group(2)) or m.group(2)
+
+
 def _readable_email(match: re.Match) -> str:
     user, domain = match.group(1), match.group(2)
     return f"{user} at {domain}"
@@ -190,8 +204,12 @@ def normalize(text: str, source: str | None = None) -> str:
         text = _MD_STAR_EMPHASIS.sub(r"\2", text)
     if "_" in text:
         text = _MD_UNDER_EMPHASIS.sub(r"\2", text)
+    if "~~" in text:
+        text = _MD_STRIKE.sub(r"\1", text)
+    sym = keys.present(text)
     if "`" in text:
-        text = _MD_INLINE_CODE.sub(r"\2", text)
+        # a span that is one shortcut ("`⌘,`") reads its punctuation as the key
+        text = _MD_INLINE_CODE.sub(_code_repl if sym else r"\2", text)
     if "[" in text:
         text = _CITATION.sub("", text)
 
@@ -203,6 +221,19 @@ def normalize(text: str, source: str | None = None) -> str:
         text = _URL.sub(_url_repl, text)
     if "www." in text.lower():
         text = _BARE_WWW.sub(_url_repl, text)
+
+    # A line-final spaced Minus key is glued to its chord first ("Zoom out:
+    # Cmd -" -> "Cmd+-"; punct.terminate kept it). Key glyphs and arrows read
+    # as words: "⌘⇧Y" -> "Command Shift Y", "Settings → Keyboard" ->
+    # "Settings, then Keyboard" (keys.py).
+    text = keys.minus_keys(text)
+    if sym:
+        text = keys.verbalize(text)
+    # Chords in words ("Cmd+Shift+P" -> "Command Shift P"), then signs and
+    # units around numbers ("~2 s" -> "about 2 seconds", "494 ms" -> "494
+    # milliseconds"): misaki spells or drops them (keys.py, units.py).
+    text = keys.word_chords(text)
+    text = units.verbalize(text)
 
     # Ampersand between words reads as "and".
     if "&" in text:

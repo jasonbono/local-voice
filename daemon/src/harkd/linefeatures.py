@@ -23,7 +23,7 @@ from __future__ import annotations
 import re
 import unicodedata
 
-from . import punct
+from . import keys, punct
 
 # Separator kinds (lines.split_lines): plain newline; manual line break
 # (Shift-Return: \x0b, U+2028); paragraph separator (U+2029, \x0c, blank line).
@@ -54,6 +54,9 @@ _NUMDASH = re.compile(r"(\d{1,3}) [-–—](?=[ \t])")      # "1 - Collect ...":
 _TABNUM = re.compile(r"(\d{1,3})[.)]?(?=\t)")
 _ALPHA = re.compile(r"\(?(?:[a-zA-Z]|[ivx]{2,5}|[IVX]{2,5})[.)](?=[ \t])")
 _HASHNUM = re.compile(r"#(\d{1,3})(?=[ \t])")           # "#1 Collect ...": needs a sibling
+# An en dash glued to a number is a minus ("–5 °C", "–$5"), as "-5" is no
+# "- " bullet: units.py reads it.
+_EN_MINUS = re.compile(r"–[$€£¥]?\.?\d")
 # A fence line is only the fence and an info word: "```cmd``` in a
 # terminal" and "~~~ tildes in a chat" are text.
 _FENCE = re.compile(r"(?:`{3,}|~{3,})[ \t]*+[\w+.#-]*+[ \t]*+\Z")
@@ -197,7 +200,8 @@ class Line:
         mlen = 0
         if c0 in "#*0123456789" and s[1:2] in ("\ufe0f", "\u20e3"):
             kind, mlen = self._symbol(s)      # keycap "1\ufe0f\u20e3 item"
-        elif s[1:2] == "\t" and (c0 in "o§" or (c0 not in _MARKER_START and not c0.isalnum() and c0 not in "|\"'([")):
+        elif s[1:2] == "\t" and (c0 in "o§" or (c0 not in _MARKER_START and not c0.isalnum() and c0 not in "|\"'(["
+                                                and c0 not in keys.GLYPHS)):
             kind, mlen = "glyph", 1           # Word's level-2/3 bullets: "o\t", "§\t", any symbol + tab
         elif (c0 == "-" or c0 == "=") and s[1:3] == "> ":
             kind, mlen = "sym", 2             # "-> item", "=> item"
@@ -301,7 +305,10 @@ class Line:
     @staticmethod
     def _symbol(s: str):
         """A symbol / emoji cluster + space at the line start: a candidate
-        bullet ("sym"), a list marker only when 2+ lines carry one."""
+        bullet ("sym"), a list marker only when 2+ lines carry one. Key
+        glyphs are words ("⌘ C  Copy"), not bullets."""
+        if s[0] in keys.GLYPHS:
+            return None, 0
         i, n = 0, min(len(s), 8)
         while i < n and (s[i] in _EMOJI_TAIL or s[i] == "\u200d" or (i == 0 and s[i] in "#*0123456789")
                          or unicodedata.category(s[i]) == "So"):
@@ -361,6 +368,8 @@ class Line:
                 return "head", n
             return None, 0
         if c0 in "–—":
+            if _EN_MINUS.match(s):
+                return None, 0
             return "edash", 1
         if c0.isdigit() or c0 == "(":
             m = _TABNUM.match(s)

@@ -22,6 +22,10 @@ described in fixtures/README.md.
   that the pipeline drops by design), and so is a word the output spells
   with the same letters split differently ("samplesfromforty" vs
   "sam-plesfromforty").
+* The expected text is read with the same word rewrites as normalize()
+  ("400 ms" -> "400 milliseconds", "Cmd+Q" -> "Command Q"): they change
+  what a token says, not where a line breaks, and the labels keep the raw
+  words.
 * Lenient: paragraph vs sentence strength is not compared.
 """
 
@@ -32,7 +36,8 @@ import json
 import re
 from pathlib import Path
 
-from harkd import chunker, textnorm
+from harkd import chunker, keys, textnorm
+from harkd import units as unit_words
 
 CORPUS = Path(__file__).parent / "fixtures" / "linebreak_corpus.json"
 WORD = re.compile(r"\w+")
@@ -66,11 +71,15 @@ def produced_stream(raw: str, source: str | None = None):
     return toks, flags, chunks, text
 
 
+def _read_words(text: str) -> str:
+    return unit_words.verbalize(keys.word_chords(text))
+
+
 def expected_stream(units):
     toks, kinds = [], []  # kind per token: None | "own_end" | ("unit_end", boundary, own_end)
     for u in units:
         utoks, ukinds = [], []
-        for w in u["text"].split():
+        for w in _read_words(u["text"]).split():
             parts = WORD.findall(w.lower())
             if not parts:
                 if END.search(w) and ukinds:

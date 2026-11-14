@@ -1,8 +1,13 @@
-"""Sentence-aware chunking tuned for streaming TTS.
+"""Sentence-aware chunking for streaming TTS.
+
+A chunk is what Kokoro plans in one go, so it never ends mid-sentence: the
+intonation of a sentence depends on all of it. Fast first audio comes from
+the engine, which decodes a chunk in windows (engine.py), not from cutting
+the text short.
 
 Goals, in priority order:
-1. Tiny first chunk → fast time-to-first-audio.
-2. Chunks big enough that prosody doesn't get choppy (merge short sentences).
+1. Whole sentences, so every sentence gets its own complete intonation.
+2. Short sentences merged, so prosody doesn't get choppy across them.
 3. Paragraph boundaries preserved → longer pause between paragraphs.
 
 Input is normally normalize() output (the contract is in punct.py): every
@@ -36,20 +41,15 @@ _LAST_WORD = re.compile(r"(?<!\w)([A-Za-z]\w*)\.$")
 # How much context the abbreviation check needs — longest abbrev + slack.
 _TAIL_WINDOW = 24
 
-# Time-to-first-audio is the synthesis time of the whole first chunk (Kokoro
-# is not autoregressive — nothing plays until the chunk is done), roughly
-# 150–200 ms per second of speech on an M4 in Low Power Mode. So the opener
-# is cut to a short phrase, and later chunks ramp up in size.
-OPENER_TARGET = 32      # ~2 s of speech → first audio in ~200–400 ms
-OPENER_SEAM_MAX = 48    # a sentence/clause break this far in beats a word cut
 MIN_PIECE = 12          # never split off a fragment shorter than this
-RAMP = 3                # each chunk ≤ RAMP × all text before it, so it finishes
-                        # synthesizing before the queued audio runs out (holds
-                        # while synthesis runs ≥ ~4× realtime)
 TARGET_CHUNK = 300      # merge sentences up to roughly this size
 MIN_TAIL = 40           # a sentence shorter than this merges into a neighbor
-HARD_CHUNK_MAX = 500    # no chunk may exceed this — bounds per-chunk synthesis
-                        # time so streaming clients always see steady frames
+HARD_CHUNK_MAX = 500    # no chunk may exceed this many characters: a giant
+                        # run-on (logs, minified prose) is better cut at a
+                        # phrase than wherever Kokoro's 510-phoneme limit
+                        # falls. Prose stays under that limit at this length;
+                        # dense numbers can go over, and the engine's G2P then
+                        # splits the chunk at punctuation, as Kokoro's does
 
 # Silence appended after a chunk. The engine keeps a short natural margin
 # around each chunk's speech (engine.TRIM_TAIL_MS + TRIM_LEAD_MS of the next
@@ -207,7 +207,8 @@ def chunk(text: str) -> list[Chunk]:
         merged: list[str] = []
         for s in sentences:
             # The very first sentence of the utterance stands alone —
-            # nothing merges into it — so first audio arrives fast.
+            # nothing merges into it — so planning it (the part of the
+            # time-to-first-audio that grows with its length) stays cheap.
             opener_is_open = not chunks and len(merged) == 1 and p_idx == 0
             if not chunks and not merged and p_idx == 0:
                 merged.append(s)
@@ -231,22 +232,14 @@ def chunk(text: str) -> list[Chunk]:
                 pause = SENTENCE_PAUSE_MS
             chunks.append(Chunk(text=m, pause_ms=pause))
 
-    # Bound every chunk. The opener is cut to a short phrase for fast first
-    # audio; each later chunk may be at most RAMP× the text queued before it,
-    # so synthesis stays ahead of playback; nothing exceeds HARD_CHUNK_MAX
-    # (unpunctuated logs/minified prose), so the stream never stalls long.
+    # Bound every chunk: only a sentence longer than Kokoro can plan at once
+    # is split, at its most natural seam.
     bounded: list[Chunk] = []
-    queued = 0
     for c in chunks:
         rest: Chunk | None = c
         while rest is not None:
-            if not bounded:
-                head, rest = _split(rest, OPENER_TARGET, OPENER_SEAM_MAX)
-            else:
-                limit = min(HARD_CHUNK_MAX, max(OPENER_TARGET, RAMP * queued))
-                head, rest = _split(rest, limit, limit)
+            head, rest = _split(rest, HARD_CHUNK_MAX, HARD_CHUNK_MAX)
             bounded.append(head)
-            queued += len(head.text)
     return bounded
 
 

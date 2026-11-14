@@ -21,6 +21,8 @@ from __future__ import annotations
 
 import re
 
+from . import keys
+
 # Characters that end a sentence, for textnorm and the chunker alike.
 SENTENCE_END = ".!?…"
 # Closers that may follow sentence-final punctuation: ."  .)  .]  .’
@@ -106,14 +108,18 @@ def terminate(s: str) -> str:
     c = core_end(s)
     if c and c in SENTENCE_END:
         return s
+    if s[-1] in ",;" and len(s) > 1 and (s[-2] in keys.MODIFIERS or keys.ends_in_open_chord(s[:-1])):
+        return s + "."      # "⌘," or "Cmd+," at a line end: the comma is the key
     if s[-1] in ":;,":
         body = s[:-1].rstrip()
         if body and body[-1] not in ":;,":
             return body + "."
         return (body.rstrip(":;, ") + ".") if body.rstrip(":;, ") else s
     if s[-1] in "-–—" and len(s) > 1 and s[-2] == " ":
+        if s[-1] == "-" and keys.ends_in_minus_key(s):
+            return s + "."      # "Zoom out: Cmd -": the hyphen is the Minus key
         body = s.rstrip("-–— ")
         return body + "." if body else s
-    if not any(ch.isalnum() for ch in s):
-        return s  # pure symbols ("***", "⌥⎋"): nothing to terminate
+    if not any(ch.isalnum() or ch in keys.GLYPHS for ch in s):
+        return s  # pure symbols ("***", "→"): nothing to terminate ("⌥⎋" is two words)
     return s + "."
