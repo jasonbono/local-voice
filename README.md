@@ -1,26 +1,64 @@
 # Hark
 
-**Select text anywhere on your Mac. Press ⌥⎋. Listen.**
+**Hark reads aloud whatever you're reading, the moment you ask.**
 
-Hark is what macOS "Speak Selection" should be: a neural voice as good as the
-subscription readers, running **100% locally** on Apple Silicon. No account, no
-cloud, no per-character billing. Your text never leaves your machine.
+Select some text on your Mac, press the hotkey, and a natural voice reads it to
+you. It works in web pages, email, PDFs, documents, chat, anywhere.
 
-- **Fast** — ~0.5 s from hotkey to first word, synthesized 10–14× faster than
-  realtime on an M4 (Kokoro-82M on MLX).
-- **Good** — 11 curated voices (US/UK, male/female). Pitch-preserving speed
-  control from 0.8× to 3×.
-- **Everywhere** — works in Safari, Mail, PDFs, Slack, VS Code, anything.
-  Native Accessibility capture with an invisible clipboard fallback for
-  Electron holdouts.
-- **Considerate** — reads markdown, URLs, emails, bullet lists, shortcuts
-  (⌘⇧Y, Cmd+Shift+P), menu paths (Settings → Keyboard) and numbers with
-  units (~2 s, 494 ms) the way a human would, not the way a terminal would.
+Hark is made for people with dyslexia, and for anyone who'd rather listen than
+squint at a wall of text. It's free.
+
+- **Instant.** About half a second from key press to the first word.
+- **Sounds good.** A modern neural voice, not the robot voice built into
+  macOS. 11 voices to choose from, and you can speed it up or slow it down.
+- **Private.** Everything runs on your own Mac. Your text never goes to the
+  internet, and there's no account or subscription.
+- **Reads things properly.** Links, email addresses, bullet points, numbers
+  and units are read the way a person would say them.
+
+## Install
+
+You need a Mac with an Apple chip (M1 or newer) and macOS 14 or newer.
+
+1. Open **Terminal** (press ⌘ Space, type *Terminal*, press Return).
+2. Paste this line and press Return:
+
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/jasonbono/local-voice/main/install.sh | bash
+   ```
+
+3. Wait a few minutes while it downloads the voice (about 1.5 GB in total).
+   Hark opens by itself when it's done.
+4. Hark asks for **Accessibility** access so it can read the text you select.
+   Click the button, then turn on the switch next to **Hark** in System
+   Settings.
+
+## Use it
+
+1. Select some text.
+2. Hold the **right Option** key (⌥) and press the **right Command** key (⌘).
+3. Listen. Do it again to stop.
+
+A small panel shows what's being read, with pause, skip and speed buttons.
+Click the Hark icon in the menu bar (top right of the screen) to change the
+voice, the speed, or the hotkey, or to start Hark when your Mac starts.
+
+**Update:** run the same install line again.
+
+**Uninstall:**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/jasonbono/local-voice/main/uninstall.sh | bash
+```
+
+---
+
+*The rest of this page is for developers.*
 
 ## How it works
 
 ```
-┌─────────────┐   ⌥⎋    ┌──────────────────┐  HTTP (localhost)  ┌────────────────┐
+┌─────────────┐ hotkey  ┌──────────────────┐  HTTP (localhost)  ┌────────────────┐
 │  any app     │ ──────▶ │  Hark.app         │ ─────────────────▶ │  harkd          │
 │  (selection) │         │  Swift menubar    │ ◀───────────────── │  Python daemon  │
 └─────────────┘         │  AVAudioEngine    │   streamed PCM     │  Kokoro on MLX  │
@@ -39,7 +77,7 @@ cloud, no per-character billing. Your text never leaves your machine.
   gapless streaming playback through `AVAudioUnitTimePitch`, and a floating
   glass HUD with per-sentence progress, pause, skip, and speed.
 
-## Install
+## Building from source
 
 Requires: Apple Silicon Mac, macOS 14+, [uv](https://docs.astral.sh/uv/),
 Xcode Command Line Tools.
@@ -63,8 +101,19 @@ Certificate…, name **Hark Local Signing**, Identity Type *Self Signed Root*,
 Certificate Type *Code Signing* — and `make install` will sign with it
 (override the name with `HARK_SIGN_IDENTITY`).
 
-Then select any text, press **⌥⎋** (Option-Escape), and listen. Press it again
-to stop. The hotkey, voice, and speed are configurable from the menubar icon.
+## Releasing
+
+`make release VERSION=0.2.0` bumps the version, tags it, builds Hark.app and
+the `harkd` wheel, and publishes a GitHub Release. `install.sh` always installs
+the newest release: it puts a private uv, Python and `harkd` venv in `~/.hark`,
+downloads the model, and moves Hark.app to `/Applications`. Because `curl`
+doesn't quarantine what it downloads, Gatekeeper doesn't block the unnotarized
+app. To try a release before publishing it, build `dist/release` and run
+`HARK_RELEASE_DIR=$PWD/dist/release ./install.sh`.
+
+Release builds are signed the same way as `make install`. With the **Hark
+Local Signing** certificate, an update keeps a user's Accessibility grant.
+Ad-hoc signed releases make each user grant it again after every update.
 
 ## The daemon is a product API too
 

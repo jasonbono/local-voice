@@ -1,5 +1,5 @@
 # Hark — local neural text-to-speech for macOS
-.PHONY: all daemon app install run-daemon clean
+.PHONY: all daemon app install release run-daemon clean
 
 all: daemon app
 
@@ -24,6 +24,10 @@ install: all
 	@echo ""
 	@echo "✓ Installed. Launch with:  open /Applications/Hark.app"
 	@echo "  Select text anywhere, press ⌥⎋ (Option-Escape), and listen."
+
+# Publishes a GitHub Release that install.sh installs: make release VERSION=0.2.0
+release:
+	./scripts/release.sh $(VERSION)
 
 run-daemon:
 	daemon/.venv/bin/harkd --log-level info

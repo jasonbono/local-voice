@@ -72,8 +72,8 @@ enum Prefs {
 
     static var hotkey: HotkeyChoice {
         get {
-            let id = d.string(forKey: "hotkeyId") ?? HotkeyChoice.optionEscape.id
-            return HotkeyChoice.all.first { $0.id == id } ?? .optionEscape
+            let id = d.string(forKey: "hotkeyId") ?? HotkeyChoice.rightOptionCommand.id
+            return HotkeyChoice.all.first { $0.id == id } ?? .rightOptionCommand
         }
         set { d.set(newValue.id, forKey: "hotkeyId") }
     }
