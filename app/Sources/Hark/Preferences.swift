@@ -109,4 +109,10 @@ enum Prefs {
         get { d.bool(forKey: "hasCompletedOnboarding") }
         set { d.set(newValue, forKey: "hasCompletedOnboarding") }
     }
+
+    /// Whether Start at Login has been turned on by default (done once).
+    static var didDefaultLoginItem: Bool {
+        get { d.bool(forKey: "didDefaultLoginItem") }
+        set { d.set(newValue, forKey: "didDefaultLoginItem") }
+    }
 }
