@@ -18,6 +18,11 @@ OUT="$ROOT/dist/release"
 
 [ -z "$(git status --porcelain)" ] || { echo "✗ Commit or stash your changes first." >&2; exit 1; }
 git rev-parse -q --verify "refs/tags/$TAG" >/dev/null && { echo "✗ $TAG already exists." >&2; exit 1; }
+# Users' Accessibility grants are tied to this certificate. A release signed
+# any other way (build-app.sh falls back to ad-hoc) would silently stop Hark
+# reading selections for everyone who updates.
+security find-certificate -c "${HARK_SIGN_IDENTITY:-Hark Local Signing}" >/dev/null 2>&1 \
+  || { echo "✗ The '${HARK_SIGN_IDENTITY:-Hark Local Signing}' signing certificate isn't in this Mac's keychain." >&2; exit 1; }
 gh auth status >/dev/null 2>&1 || { echo "✗ Sign in to GitHub first: gh auth login" >&2; exit 1; }
 
 echo "▸ setting version $VERSION"

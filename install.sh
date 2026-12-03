@@ -15,6 +15,9 @@
 #
 # Uninstall: curl -fsSL https://raw.githubusercontent.com/jasonbono/local-voice/main/uninstall.sh | bash
 set -euo pipefail
+# Everything runs from main(), called on the last line: if the download is
+# cut off partway, bash never runs a half-read script.
+main() {
 
 REPO="${HARK_REPO:-jasonbono/local-voice}"
 HARK_HOME="$HOME/.hark"
@@ -65,6 +68,9 @@ mkdir -p "$HARK_HOME/bin"
 export UV_PYTHON_INSTALL_DIR="$HARK_HOME/python"
 export UV_CACHE_DIR="$TMP/uv-cache"
 export UV_NO_CONFIG=1
+# Always use the Python uv installs into ~/.hark, never one already on the
+# Mac (Homebrew's, say): removing or upgrading that would break Hark.
+export UV_PYTHON_PREFERENCE=only-managed
 if [ ! -x "$HARK_HOME/uv/uv" ]; then
   curl -fsSL https://astral.sh/uv/install.sh \
     | env UV_INSTALL_DIR="$HARK_HOME/uv" UV_NO_MODIFY_PATH=1 sh >/dev/null 2>&1 \
@@ -95,7 +101,9 @@ if [ "$APP_DIR" = /Applications ] && pgrep -x Hark >/dev/null; then
   for _ in 1 2 3 4 5 6 7 8 9 10; do pgrep -x Hark >/dev/null || break; sleep 0.5; done
   pkill -x Hark 2>/dev/null || true
 fi
-pkill -f "$HARK_HOME/venv/bin/harkd" 2>/dev/null || true
+# The engine runs as ".hark/venv/bin/python .hark/bin/harkd …", so match
+# either path.
+pkill -f "$HARK_HOME/(venv|bin)/" 2>/dev/null || true
 
 rm -rf "$HARK_HOME/venv"
 mv "$NEW_VENV" "$HARK_HOME/venv"   # --relocatable: its scripts survive the move
@@ -139,3 +147,6 @@ ${green}${bold}✓ Hark $VERSION is installed.${reset}
 
   To update later, run the same command again.
 EOF
+}
+
+main "$@"

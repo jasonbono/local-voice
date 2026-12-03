@@ -143,7 +143,7 @@ struct OnboardingView: View {
         case .ready: return "Kokoro is warm — speech starts in about half a second."
         case .launching: return "Loading the neural voice (first run downloads ~350 MB)…"
         case .searching: return "Connecting…"
-        case .notInstalled: return "Not found. Run `make install` in the local-voice repo."
+        case .notInstalled: return "Not found. Run the Hark install command in Terminal again."
         case .failed(let msg): return msg
         }
     }
