@@ -1,6 +1,6 @@
 # Hark
 
-**Hark reads aloud whatever you're reading, the moment you ask.**
+Hark reads aloud whatever you're reading, the moment you ask.
 
 Select some text on your Mac, press the hotkey, and a natural voice reads it to
 you. It works in web pages, email, PDFs, documents, chat, anywhere.
@@ -8,13 +8,13 @@ you. It works in web pages, email, PDFs, documents, chat, anywhere.
 Hark is made for people with dyslexia, and for anyone who'd rather listen than
 squint at a wall of text. It's free.
 
-- **Instant.** About half a second from key press to the first word.
-- **Sounds good.** A modern neural voice, not the robot voice built into
-  macOS. 11 voices to choose from, and you can speed it up or slow it down.
-- **Private.** Everything runs on your own Mac. Your text never goes to the
-  internet, and there's no account or subscription.
-- **Reads things properly.** Links, email addresses, bullet points, numbers
-  and units are read the way a person would say them.
+- It starts talking about half a second after you press the key.
+- The voice is a modern neural one, much more natural than the voice built
+  into macOS. There are 11 voices, and you can speed it up or slow it down.
+- It runs entirely on your Mac. Your text never goes to the internet, and
+  there's no account or subscription.
+- Links, email addresses, bullet points, numbers and units are read the way a
+  person would say them.
 
 ## Install
 
@@ -66,16 +66,16 @@ curl -fsSL https://raw.githubusercontent.com/jasonbono/local-voice/main/uninstal
                         └──────────────────┘
 ```
 
-- **`daemon/`** — `harkd`, a FastAPI server bound to `127.0.0.1:8787`. Loads
+- `daemon/`: `harkd`, a FastAPI server bound to `127.0.0.1:8787`. Loads
   [Kokoro-82M](https://huggingface.co/mlx-community/Kokoro-82M-bf16)
   (Apache-2.0) via [mlx-audio](https://github.com/Blaizzy/mlx-audio), normalizes
   text, splits it into sentences, and streams float32 PCM. Kokoro plans each
-  sentence's intonation whole, then its audio is decoded in windows — a short
-  first one for fast first audio — so a sentence is never cut short.
-- **`app/`** — a native Swift menubar app. Global hotkey via Carbon, selection
-  capture via the Accessibility API (with a save-and-restore clipboard fallback),
-  gapless streaming playback through `AVAudioUnitTimePitch`, and a floating
-  glass HUD with per-sentence progress, pause, skip, and speed.
+  sentence's intonation whole, then its audio is decoded in windows (a short
+  first one, so audio starts fast), so a sentence is never cut short.
+- `app/`: the Swift menubar app. It uses Carbon for the global hotkey, the
+  Accessibility API to grab the selection (falling back to the clipboard, which
+  it restores afterwards), `AVAudioUnitTimePitch` for streaming playback, and a
+  floating HUD with per-sentence progress, pause, skip and speed.
 
 ## Building from source
 
@@ -87,19 +87,19 @@ make install        # builds daemon + app, installs to /Applications
 open /Applications/Hark.app
 ```
 
-First launch walks you through the two one-time steps:
+On first launch it asks for two things:
 
-1. **Voice engine** — the model (~350 MB) downloads from Hugging Face on first
-   run, then everything is offline.
-2. **Accessibility access** — required to read your selection. System Settings
-   → Privacy & Security → Accessibility → enable Hark.
+1. The voice model (~350 MB) downloads from Hugging Face. After that
+   everything works offline.
+2. Accessibility access, so it can read your selection: System Settings →
+   Privacy & Security → Accessibility, then turn on Hark.
 
-**Rebuilding often?** By default the app is ad-hoc signed, which changes on
-every build and makes macOS revoke the Accessibility grant. Create a stable
-signing identity once — Keychain Access → Certificate Assistant → Create a
-Certificate…, name **Hark Local Signing**, Identity Type *Self Signed Root*,
-Certificate Type *Code Signing* — and `make install` will sign with it
-(override the name with `HARK_SIGN_IDENTITY`).
+If you rebuild a lot: by default the app is ad-hoc signed, which changes on
+every build and makes macOS revoke the Accessibility grant. To avoid that,
+create a signing certificate once in Keychain Access (Certificate Assistant →
+Create a Certificate…, name it `Hark Local Signing`, Identity Type *Self Signed
+Root*, Certificate Type *Code Signing*). `make install` will sign with it. Set
+`HARK_SIGN_IDENTITY` to use a different name.
 
 ## Releasing
 
@@ -111,13 +111,13 @@ doesn't quarantine what it downloads, Gatekeeper doesn't block the unnotarized
 app. To try a release before publishing it, build `dist/release` and run
 `HARK_RELEASE_DIR=$PWD/dist/release ./install.sh`.
 
-Release builds are signed the same way as `make install`. With the **Hark
-Local Signing** certificate, an update keeps a user's Accessibility grant.
+Release builds are signed the same way as `make install`. With the `Hark
+Local Signing` certificate, an update keeps a user's Accessibility grant.
 Ad-hoc signed releases make each user grant it again after every update.
 
-## The daemon is a product API too
+## Using the daemon directly
 
-`harkd` speaks a simple OpenAI-ish HTTP API, so anything can use it:
+`harkd` has a small HTTP API you can call from anything:
 
 ```sh
 # One-shot WAV
@@ -144,6 +144,6 @@ Logs: `~/Library/Logs/Hark/harkd.log`.
 
 ## License notes
 
-Kokoro-82M weights are Apache-2.0 and were trained on permissive/non-copyrighted
-audio — the cleanest possible base for redistribution or a commercial product.
-mlx-audio is MIT. Nothing in this stack is encumbered.
+Kokoro-82M weights are Apache-2.0 and were trained on permissively licensed or
+non-copyrighted audio, so they're fine to redistribute or use commercially.
+mlx-audio is MIT.
