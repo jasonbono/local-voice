@@ -23,7 +23,7 @@ install: all
 	$(LSREGISTER) -u $(CURDIR)/dist/Hark.app 2>/dev/null || true
 	@echo ""
 	@echo "✓ Installed. Launch with:  open /Applications/Hark.app"
-	@echo "  Select text anywhere, press ⌥⎋ (Option-Escape), and listen."
+	@echo "  Select text anywhere, hold right ⌥ and press right ⌘, and listen."
 
 # Publishes a GitHub Release that install.sh installs: make release VERSION=0.2.0
 release:
